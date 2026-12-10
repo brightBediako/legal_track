@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import 'reflect-metadata';
+import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 
@@ -26,6 +27,14 @@ async function bootstrap() {
   }
 
   const app = await NestFactory.create(AppModule);
+  // Type-check request bodies against DTO classes and strip unknown fields.
+  // Business rules (allowed statuses, required combos, etc.) stay in the services.
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      transform: true,
+    }),
+  );
   app.enableCors({
     origin: corsOrigins(),
     credentials: true,

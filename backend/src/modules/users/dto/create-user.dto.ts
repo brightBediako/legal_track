@@ -1,6 +1,19 @@
-export type CreateUserDto = {
-  name: string;
-  email: string;
-  phone: string;
-  role: string;
-};
+import { IsString, MaxLength } from 'class-validator';
+
+export class CreateUserDto {
+  @IsString()
+  @MaxLength(200)
+  name!: string;
+
+  @IsString()
+  @MaxLength(254)
+  email!: string;
+
+  @IsString()
+  @MaxLength(50)
+  phone!: string;
+
+  @IsString()
+  @MaxLength(20)
+  role!: string;
+}
