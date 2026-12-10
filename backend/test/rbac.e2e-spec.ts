@@ -101,6 +101,36 @@ describe('RBAC and record scoping (e2e)', () => {
       await get(`/cases/${otherCase.id}`, client).expect(403);
     });
 
+    it('never sees or searches internal notes and the staff timeline', async () => {
+      const secret = `internal-${Date.now()}`;
+      await ctx.http()
+        .patch(`/cases/${clientCase.id}`)
+        .set('Authorization', `Bearer ${ctx.admin.token}`)
+        .send({ notes: `${secret} strategy` })
+        .expect(200);
+      await ctx.http()
+        .post(`/cases/${clientCase.id}/timeline`)
+        .set('Authorization', `Bearer ${ctx.admin.token}`)
+        .send({ title: 'Staff note', body: secret })
+        .expect(201);
+
+      const detail = await get(`/cases/${clientCase.id}`, client).expect(200);
+      expect(detail.body.notes).toBeNull();
+      expect(detail.body.timelineEvents).toEqual([]);
+      expect(JSON.stringify(detail.body)).not.toContain(secret);
+
+      const list = await get('/cases', client).expect(200);
+      expect(JSON.stringify(list.body)).not.toContain(secret);
+      expect((await get(`/cases?q=${secret}`, client).expect(200)).body).toEqual([]);
+      const search = await get(`/dashboard/search?q=${secret}`, client).expect(200);
+      expect(search.body.cases).toEqual([]);
+
+      // Staff still see everything.
+      const staff = await get(`/cases/${clientCase.id}`, ctx.admin).expect(200);
+      expect(staff.body.notes).toContain(secret);
+      expect(staff.body.timelineEvents.length).toBeGreaterThan(0);
+    });
+
     it('cannot create or update cases', async () => {
       await ctx.http()
         .post('/cases')

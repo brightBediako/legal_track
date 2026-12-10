@@ -39,7 +39,6 @@ export class DashboardService {
           OR: [
             { title: { contains: term, mode: 'insensitive' } },
             { description: { contains: term, mode: 'insensitive' } },
-            { notes: { contains: term, mode: 'insensitive' } },
           ],
         },
         take: 8,
