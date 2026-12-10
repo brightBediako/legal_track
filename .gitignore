@@ -9,36 +9,11 @@
 .env.local
 .env.*.local
 
-# Composer
-/vendor/
-composer.phar
-
-# Node / Tailwind build toolchain
+# Node
 /node_modules/
 npm-debug.log*
 yarn-error.log*
 pnpm-debug.log*
-
-# Runtime storage (keep directory structure via .gitkeep)
-/storage/logs/*
-!/storage/logs/.gitkeep
-/storage/backups/*
-!/storage/backups/.gitkeep
-/storage/cache/*
-!/storage/cache/.gitkeep
-/storage/uploads/*
-!/storage/uploads/.gitkeep
-!/storage/uploads/.htaccess
-
-# User uploads (guest IDs, receipts, etc.)
-/public/uploads/*
-!/public/uploads/.gitkeep
-
-# PHP / tooling caches
-.phpunit.result.cache
-.php-cs-fixer.cache
-.phpstan.cache
-/.phpunit.cache/
 
 # OS
 .DS_Store
