@@ -77,7 +77,10 @@ export class PortalScopeService {
   }): Promise<Prisma.DocumentWhereInput | undefined> {
     const { userId, role } = this.requireActor(actor);
     if (this.isClientRole(role)) {
-      return { case: { clientId: await this.requireLinkedClientId(userId) } };
+      return {
+        sharedWithClient: true,
+        case: { clientId: await this.requireLinkedClientId(userId) },
+      };
     }
     if (this.isLawyerRole(role)) {
       return { case: { assigneeId: userId } };
@@ -157,6 +160,7 @@ export class PortalScopeService {
       const doc = await this.prisma.document.findFirst({
         where: {
           id: input.documentId,
+          sharedWithClient: true,
           case: { clientId },
         },
         select: { id: true },

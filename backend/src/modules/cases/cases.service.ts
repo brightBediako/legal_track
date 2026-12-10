@@ -8,6 +8,16 @@ import { NotificationsService } from '../notifications/notifications.service';
 const CASE_STATUSES = ['open', 'pending', 'closed'] as const;
 const ASSIGNABLE_ROLES: Role[] = ['admin', 'lawyer'];
 
+const caseDocumentSelect = {
+  id: true,
+  filename: true,
+  provider: true,
+  category: true,
+  version: true,
+  sharedWithClient: true,
+  createdAt: true,
+} as const;
+
 const assigneeSelect = { id: true, name: true, email: true, role: true } as const;
 const timelineSelect = {
   id: true,
@@ -178,16 +188,11 @@ export class CasesService {
         },
         assignee: { select: assigneeSelect },
         documents: {
-          where: { isLatest: true },
+          where: this.portal.isClientRole(actor?.role)
+            ? { isLatest: true, sharedWithClient: true }
+            : { isLatest: true },
           orderBy: { createdAt: 'desc' },
-          select: {
-            id: true,
-            filename: true,
-            provider: true,
-            category: true,
-            version: true,
-            createdAt: true,
-          },
+          select: caseDocumentSelect,
         },
         timelineEvents: {
           orderBy: { createdAt: 'desc' },
@@ -345,14 +350,7 @@ export class CasesService {
         documents: {
           where: { isLatest: true },
           orderBy: { createdAt: 'desc' },
-          select: {
-            id: true,
-            filename: true,
-            provider: true,
-            category: true,
-            version: true,
-            createdAt: true,
-          },
+          select: caseDocumentSelect,
         },
         timelineEvents: {
           orderBy: { createdAt: 'desc' },

@@ -21,6 +21,7 @@ const documentListSelect = {
   version: true,
   isLatest: true,
   rootDocumentId: true,
+  sharedWithClient: true,
   createdAt: true,
   case: {
     select: { id: true, title: true },
@@ -92,15 +93,17 @@ export class DocumentsService {
     return this.prisma.document.findMany({
       where: {
         OR: [{ id: rootId }, { rootDocumentId: rootId }],
+        ...(this.portal.isClientRole(actor?.role) ? { sharedWithClient: true } : {}),
       },
       orderBy: { version: 'desc' },
       select: documentListSelect,
     });
   }
 
-  async updateCategory(
+  /** Staff-only: change category and/or client sharing (sharing applies to every version). */
+  async update(
     id: string,
-    input: { category?: string },
+    input: { category?: string; sharedWithClient?: boolean },
     actor?: { userId?: string; role?: string },
   ) {
     await this.portal.assertDocumentAccess({
@@ -112,23 +115,51 @@ export class DocumentsService {
     const existing = await this.prisma.document.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException('document not found');
 
-    if (input.category === undefined) {
+    const changes: Record<string, { from: unknown; to: unknown }> = {};
+
+    const category =
+      input.category === undefined ? undefined : parseDocumentCategory(input.category);
+    if (category !== undefined && category !== existing.category) {
+      changes.category = { from: existing.category, to: category };
+    }
+
+    const sharingChanged =
+      input.sharedWithClient !== undefined &&
+      input.sharedWithClient !== existing.sharedWithClient;
+    if (sharingChanged) {
+      changes.sharedWithClient = {
+        from: existing.sharedWithClient,
+        to: input.sharedWithClient,
+      };
+    }
+
+    if (Object.keys(changes).length === 0) {
       return this.prisma.document.findUnique({
         where: { id },
         select: documentListSelect,
       });
     }
 
-    const category = parseDocumentCategory(input.category);
-    const updated = await this.prisma.document.update({
-      where: { id },
-      data: { category },
-      select: documentListSelect,
+    const rootId = existing.rootDocumentId ?? existing.id;
+    const updated = await this.prisma.$transaction(async (tx) => {
+      if (sharingChanged) {
+        await tx.document.updateMany({
+          where: { OR: [{ id: rootId }, { rootDocumentId: rootId }] },
+          data: { sharedWithClient: input.sharedWithClient },
+        });
+      }
+      return tx.document.update({
+        where: { id },
+        data: category !== undefined ? { category } : {},
+        select: documentListSelect,
+      });
     });
 
-    await this.audit.logUpdate('Document', id, actor?.userId, {
-      category: { from: existing.category, to: category },
-    });
+    await this.audit.logUpdate('Document', id, actor?.userId, changes);
+
+    if (sharingChanged && updated.sharedWithClient) {
+      await this.notifyClientOfSharedDocument(updated);
+    }
 
     return updated;
   }
@@ -141,6 +172,8 @@ export class DocumentsService {
       caseId?: string;
       category?: string;
       replacesDocumentId?: string;
+      /** Staff choice; ignored for client uploads (always shared). */
+      sharedWithClient?: boolean;
     },
     actor?: { userId?: string; role?: string },
   ) {
@@ -157,6 +190,7 @@ export class DocumentsService {
     let version = 1;
     let rootDocumentId: string | undefined;
     let previousLatestId: string | undefined;
+    let sharedWithClient = input.sharedWithClient ?? false;
 
     if (replacesDocumentId) {
       await this.portal.assertDocumentAccess({
@@ -175,6 +209,9 @@ export class DocumentsService {
       caseId = previous.caseId ?? caseId;
       if (input.category === undefined) {
         category = parseDocumentCategory(previous.category);
+      }
+      if (input.sharedWithClient === undefined) {
+        sharedWithClient = previous.sharedWithClient;
       }
 
       const aggregate = await this.prisma.document.aggregate({
@@ -196,6 +233,8 @@ export class DocumentsService {
     }
 
     if (this.portal.isClientRole(actor?.role)) {
+      // A client's own upload is always visible to them.
+      sharedWithClient = true;
       if (!actorUserId) throw new BadRequestException('unauthorized');
       if (!caseId) {
         throw new BadRequestException('clients must upload documents to one of their cases');
@@ -248,6 +287,16 @@ export class DocumentsService {
           data: { isLatest: false },
         });
       }
+      if (rootDocumentId) {
+        // Sharing is per document chain: keep older versions in step.
+        await tx.document.updateMany({
+          where: {
+            OR: [{ id: rootDocumentId }, { rootDocumentId }],
+            sharedWithClient: { not: sharedWithClient },
+          },
+          data: { sharedWithClient },
+        });
+      }
 
       return tx.document.create({
         data: {
@@ -258,6 +307,7 @@ export class DocumentsService {
           category,
           version,
           isLatest: true,
+          sharedWithClient,
           case: caseId ? { connect: { id: caseId } } : undefined,
           rootDocument: rootDocumentId ? { connect: { id: rootDocumentId } } : undefined,
         },
@@ -271,6 +321,7 @@ export class DocumentsService {
       caseId: doc.caseId,
       category: doc.category,
       version: doc.version,
+      sharedWithClient: doc.sharedWithClient,
       replacesDocumentId,
     });
 
@@ -290,6 +341,34 @@ export class DocumentsService {
       { excludeUserId: actorUserId },
     );
 
+    if (doc.sharedWithClient && !this.portal.isClientRole(actor?.role)) {
+      await this.notifyClientOfSharedDocument(doc);
+    }
+
     return doc;
+  }
+
+  /** Tell the case's portal user that a document is now visible to them. */
+  private async notifyClientOfSharedDocument(doc: {
+    id: string;
+    filename: string;
+    caseId: string | null;
+  }) {
+    if (!doc.caseId) return;
+    const matter = await this.prisma.case.findUnique({
+      where: { id: doc.caseId },
+      select: { client: { select: { portalUser: { select: { id: true } } } } },
+    });
+    const portalUserId = matter?.client?.portalUser?.id;
+    if (!portalUserId) return;
+
+    await this.notifications.notifyUser({
+      userId: portalUserId,
+      title: `New document shared: ${doc.filename}`,
+      type: 'document',
+      entity: 'Document',
+      entityId: doc.id,
+      href: `/cases/${doc.caseId}`,
+    });
   }
 }

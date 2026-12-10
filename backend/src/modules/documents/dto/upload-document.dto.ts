@@ -20,4 +20,9 @@ export class UploadDocumentDto {
   @IsString()
   @MaxLength(100)
   replacesDocumentId?: string;
+
+  /** Multipart field: "true" / "false". Ignored for client uploads (always shared). */
+  @IsOptional()
+  @IsIn(['true', 'false'])
+  sharedWithClient?: 'true' | 'false';
 }

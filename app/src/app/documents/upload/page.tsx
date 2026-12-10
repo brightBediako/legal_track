@@ -19,6 +19,7 @@ type DocumentResponse = {
   caseId?: string | null;
   category: string;
   version: number;
+  sharedWithClient?: boolean;
 };
 
 type Provider = 'local' | 'cloudinary' | 's3';
@@ -60,6 +61,7 @@ export default function UploadDocumentPage() {
   const [provider, setProvider] = useState<Provider>('local');
   const [caseId, setCaseId] = useState(initialCaseId);
   const [category, setCategory] = useState('other');
+  const [sharedWithClient, setSharedWithClient] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<DocumentResponse | null>(null);
@@ -96,6 +98,9 @@ export default function UploadDocumentPage() {
         const current = versions.find((d) => d.id === replacesDocumentId) ?? versions[0];
         if (current?.category) setCategory(current.category);
         if (current?.caseId) setCaseId(current.caseId);
+        if (typeof current?.sharedWithClient === 'boolean') {
+          setSharedWithClient(current.sharedWithClient);
+        }
       } catch {
         // keep defaults
       }
@@ -145,6 +150,7 @@ export default function UploadDocumentPage() {
       form.append('category', category);
       if (caseId) form.append('caseId', caseId);
       if (replacesDocumentId) form.append('replacesDocumentId', replacesDocumentId);
+      if (!isClient) form.append('sharedWithClient', String(sharedWithClient && Boolean(caseId)));
 
       const data = await apiUpload<DocumentResponse>('/documents/upload', form);
       setSuccess(data);
@@ -249,6 +255,26 @@ export default function UploadDocumentPage() {
             <span className="app-help">Uploads must be attached to one of your cases.</span>
           ) : null}
         </label>
+
+        {!isClient ? (
+          <label className="flex items-start gap-2">
+            <input
+              type="checkbox"
+              checked={sharedWithClient && Boolean(caseId)}
+              disabled={!caseId}
+              onChange={(e) => setSharedWithClient(e.target.checked)}
+              className="mt-0.5 size-4 rounded border-slate-300"
+            />
+            <span className="flex flex-col">
+              <span className="app-label">Share with client</span>
+              <span className="app-help">
+                {caseId
+                  ? 'Visible in the client portal for this case. Applies to all versions.'
+                  : 'Link a case to share this document with its client.'}
+              </span>
+            </span>
+          </label>
+        ) : null}
 
         {error ? (
           <p className="app-alert-error">

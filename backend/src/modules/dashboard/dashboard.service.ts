@@ -310,9 +310,9 @@ export class DashboardService {
       this.prisma.case.count({ where: { clientId, status: 'pending' } }),
       this.prisma.case.count({ where: { clientId, status: 'closed' } }),
       this.prisma.case.count({ where: { clientId } }),
-      this.prisma.document.count({ where: { case: { clientId } } }),
+      this.prisma.document.count({ where: { sharedWithClient: true, case: { clientId } } }),
       this.prisma.document.findMany({
-        where: { case: { clientId } },
+        where: { sharedWithClient: true, case: { clientId } },
         take: 5,
         orderBy: { createdAt: 'desc' },
         select: {

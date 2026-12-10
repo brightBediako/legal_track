@@ -119,6 +119,8 @@ model Document {
   version     Int     @default(1)
   isLatest    Boolean @default(true)
   rootDocumentId String?
+  /// Visible in the client portal. Staff uploads default to private; client uploads are always shared.
+  sharedWithClient Boolean @default(false)
   rootDocument   Document?  @relation("DocumentVersions", fields: [rootDocumentId], references: [id])
   versions       Document[] @relation("DocumentVersions")
 
@@ -129,6 +131,7 @@ model Document {
   @@index([category])
   @@index([rootDocumentId])
   @@index([isLatest])
+  @@index([sharedWithClient])
 }
 
 model Appointment {

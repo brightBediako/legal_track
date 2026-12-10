@@ -63,7 +63,7 @@ export class DocumentsController {
     @Body() body: UpdateDocumentDto,
     @CurrentUser() user?: AuthUserPayload,
   ) {
-    return this.documentsService.updateCategory(id, body, {
+    return this.documentsService.update(id, body, {
       userId: user?.sub,
       role: user?.role,
     });
@@ -99,6 +99,8 @@ export class DocumentsController {
           caseId: body.caseId,
           category: body.category,
           replacesDocumentId: body.replacesDocumentId,
+          sharedWithClient:
+            body.sharedWithClient === undefined ? undefined : body.sharedWithClient === 'true',
         },
         { userId: user?.sub, role: user?.role },
       );
