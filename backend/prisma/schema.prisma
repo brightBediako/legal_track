@@ -43,6 +43,7 @@ model User {
   timelineEvents      CaseTimelineEvent[]
   refreshTokens       RefreshToken[]
   messageDeliveries   MessageDelivery[]
+  hearingReports      HearingReport[]
 }
 
 model RefreshToken {
@@ -91,6 +92,7 @@ model Case {
   documents Document[]
   appointments Appointment[]
   timelineEvents CaseTimelineEvent[]
+  hearingReports HearingReport[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -242,4 +244,30 @@ model ReminderLog {
   createdAt DateTime @default(now())
 
   @@index([kind, createdAt])
+}
+
+/// Report written after a hearing by the assigned lawyer (or an admin).
+/// Drafts are staff-only; once published the client is notified and can read it.
+model HearingReport {
+  id              String    @id @default(uuid())
+  caseId          String
+  case            Case      @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  hearingDate     DateTime
+  /// Client-facing: what happened at the hearing.
+  outcome         String
+  /// Client-facing: what happens next / what the client needs to do.
+  nextSteps       String?
+  nextHearingDate DateTime?
+  /// Staff-only; never returned to clients.
+  internalNotes   String?
+  status          String    @default("draft") // draft | published
+  publishedAt     DateTime?
+  authorId        String?
+  author          User?     @relation(fields: [authorId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([caseId, hearingDate])
+  @@index([status])
 }

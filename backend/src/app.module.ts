@@ -19,6 +19,7 @@ import { NotificationsModule } from './modules/notifications/notifications.modul
 import { MessagingModule } from './messaging/messaging.module';
 import { SettingsModule } from './modules/settings/settings.module';
 import { RemindersModule } from './modules/reminders/reminders.module';
+import { HearingReportsModule } from './modules/hearing-reports/hearing-reports.module';
 
 const throttle = throttleEnv();
 
@@ -51,6 +52,7 @@ const throttle = throttleEnv();
     AppointmentsModule,
     SettingsModule,
     RemindersModule,
+    HearingReportsModule,
   ],
   providers: [
     {

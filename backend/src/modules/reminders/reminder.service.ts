@@ -3,6 +3,7 @@ import { Cron, CronExpression } from '@nestjs/schedule';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../database/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { summarize } from '../hearing-reports/hearing-report-rules';
 import {
   DAY_MS,
   HOUR_MS,
@@ -266,6 +267,12 @@ export class ReminderService {
         courtDate: true,
         client: { select: { portalUser: { select: { id: true } } } },
         _count: { select: { documents: { where: { sharedWithClient: true, isLatest: true } } } },
+        hearingReports: {
+          where: { status: 'published' },
+          orderBy: { hearingDate: 'desc' },
+          take: 1,
+          select: { hearingDate: true, outcome: true },
+        },
       },
     });
 
@@ -281,7 +288,7 @@ export class ReminderService {
         entityId: c.id,
         userId,
         title: `Case update: ${c.title}`,
-        body: `Status: ${c.status}. Next court date: ${nextCourt}. Shared documents: ${c._count.documents}.`,
+        body: this.clientUpdateBody(c, nextCourt, cfg.timezone),
         href: `/cases/${c.id}`,
       });
       if (ok) sent += 1;
@@ -290,6 +297,29 @@ export class ReminderService {
   }
 
   // -------------------------------------------------------------------- helpers
+
+  private clientUpdateBody(
+    c: {
+      status: string;
+      _count: { documents: number };
+      hearingReports: { hearingDate: Date; outcome: string }[];
+    },
+    nextCourt: string,
+    timezone: string,
+  ) {
+    const parts = [
+      `Status: ${c.status}.`,
+      `Next court date: ${nextCourt}.`,
+      `Shared documents: ${c._count.documents}.`,
+    ];
+    const latest = c.hearingReports[0];
+    if (latest) {
+      parts.push(
+        `Latest hearing (${formatDate(latest.hearingDate, timezone)}): ${summarize(latest.outcome, 120)}`,
+      );
+    }
+    return parts.join(' ');
+  }
 
   private caseRecipients(c: {
     assigneeId: string | null;

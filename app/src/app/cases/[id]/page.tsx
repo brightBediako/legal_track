@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { HearingReports } from '../../../components/cases/HearingReports';
 import { AppShell } from '../../../components/layout/AppShell';
 import { documentCategoryLabel } from '../../../lib/document-categories';
 import { apiDelete, apiGet, apiPatch, apiPost } from '../../../lib/api';
@@ -212,14 +213,27 @@ export default function CaseDetailPage() {
   }
 
   const timeline = item?.timelineEvents ?? [];
+  // Admins, or the assigned lawyer (lawyers only ever load their own cases).
+  const canWriteReports = isAdmin || (isLawyer && !!item && item.assigneeId === user?.id);
+
+  /** Publishing a hearing report can move the court date and adds timeline events. */
+  async function reloadAfterReport() {
+    try {
+      const data = await apiGet<CaseDetail>(`/cases/${id}`);
+      setItem(data);
+      setCourtDate(toDateInputValue(data.courtDate));
+    } catch {
+      // The report itself was published; a stale court date here is harmless.
+    }
+  }
 
   return (
     <AppShell
       title={item?.title ?? 'Case'}
       subtitle={
         canEdit
-          ? 'Assignment, timeline, notes, and documents'
-          : 'Case details, timeline, and documents'
+          ? 'Assignment, timeline, notes, hearing reports, and documents'
+          : 'Case details, hearing reports, and documents'
       }
       actions={
         <div className="flex items-center gap-2">
@@ -515,6 +529,15 @@ export default function CaseDetailPage() {
             </div>
           </div>
         </div>
+      ) : null}
+
+      {item ? (
+        <HearingReports
+          caseId={item.id}
+          canWrite={canWriteReports}
+          isClient={isClient}
+          onPublished={reloadAfterReport}
+        />
       ) : null}
     </AppShell>
   );
