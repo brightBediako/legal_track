@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (build, unit, e2e)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: legaltrack
+          POSTGRES_PASSWORD: legaltrack
+          POSTGRES_DB: legaltrack_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U legaltrack"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # Throwaway CI database and credentials only; never production values.
+      DATABASE_URL: postgresql://legaltrack:legaltrack@localhost:5432/legaltrack_test?schema=public
+      JWT_SECRET: ci-only-jwt-secret
+      ADMIN_EMAIL: admin@ci.example.com
+      ADMIN_PASSWORD: ci-only-admin-password
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run db:generate
+      - run: npm run db:migrate
+      - run: npm run build:backend
+      - name: Unit tests
+        run: npm test --workspace @legal-track/backend
+      - name: End-to-end tests
+        run: npm run test:e2e --workspace @legal-track/backend
+
+  app:
+    name: App (type-check, build)
+    runs-on: ubuntu-latest
+    env:
+      NEXT_PUBLIC_API_BASE_URL: http://localhost:4000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Type-check
+        run: npx tsc --noEmit -p app/tsconfig.json
+      - run: npm run build:app
