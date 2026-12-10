@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
+import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AppController } from './app.controller';
 import { MustChangePasswordInterceptor } from './common/interceptors/must-change-password.interceptor';
@@ -17,12 +18,14 @@ import { AppointmentsModule } from './modules/appointments/appointments.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { MessagingModule } from './messaging/messaging.module';
 import { SettingsModule } from './modules/settings/settings.module';
+import { RemindersModule } from './modules/reminders/reminders.module';
 
 const throttle = throttleEnv();
 
 @Module({
   controllers: [AppController],
   imports: [
+    ScheduleModule.forRoot(),
     ThrottlerModule.forRoot({
       skipIf: () => throttle.disabled,
       errorMessage: 'Too many requests. Please try again later.',
@@ -47,6 +50,7 @@ const throttle = throttleEnv();
     DashboardModule,
     AppointmentsModule,
     SettingsModule,
+    RemindersModule,
   ],
   providers: [
     {

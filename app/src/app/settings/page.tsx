@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { AppShell } from '../../components/layout/AppShell';
 import { MessageDeliveryLog } from '../../components/settings/MessageDeliveryLog';
+import { ReminderSettings } from '../../components/settings/ReminderSettings';
 import { apiGet, apiPatch } from '../../lib/api';
 import { useAuthStore } from '../../store/auth.store';
 
@@ -205,6 +206,7 @@ export default function SettingsPage() {
         </div>
       ) : null}
 
+      {isAdmin ? <ReminderSettings /> : null}
       {isAdmin ? <MessageDeliveryLog /> : null}
     </AppShell>
   );

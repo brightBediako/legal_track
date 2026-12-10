@@ -195,6 +195,16 @@ model SystemSettings {
   supportEmail String?
   supportPhone String?
   timezone     String  @default("Africa/Accra")
+
+  /// Automatic reminders (see ReminderService)
+  remindersEnabled         Boolean @default(true)
+  /// Days before a court date to remind (largest first is not required), e.g. [7, 1]
+  courtDateReminderDays    Int[]   @default([7, 1])
+  appointmentReminderHours Int     @default(24)
+  /// Nudge the assigned lawyer when an open case has no activity for this many days (0 = off)
+  staleCaseDays            Int     @default(14)
+  /// Periodic status update to clients: off | weekly | monthly
+  clientUpdateFrequency    String  @default("weekly")
   updatedAt    DateTime @updatedAt
 }
 
@@ -219,4 +229,17 @@ model MessageDelivery {
   @@index([userId, createdAt])
   @@index([channel, status])
   @@index([createdAt])
+}
+
+/// One row per reminder sent, keyed so the scheduler never repeats it.
+model ReminderLog {
+  id        String   @id @default(uuid())
+  /// e.g. court_date:<caseId>:<courtDate>:1d:<userId>
+  key       String   @unique
+  kind      String   // court_date | appointment | stale_case | client_update
+  entityId  String
+  userId    String
+  createdAt DateTime @default(now())
+
+  @@index([kind, createdAt])
 }
