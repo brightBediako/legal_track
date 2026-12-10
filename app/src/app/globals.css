@@ -168,6 +168,15 @@ body {
   @apply bg-rose-50 text-rose-800 ring-1 ring-rose-100;
 }
 
+/* Document visibility in the client portal */
+.app-status-shared {
+  @apply bg-violet-50 text-violet-800 ring-1 ring-violet-100;
+}
+
+.app-status-private {
+  @apply bg-slate-100 text-slate-600 ring-1 ring-slate-200;
+}
+
 @keyframes login-fade-up {
   from {
     opacity: 0;

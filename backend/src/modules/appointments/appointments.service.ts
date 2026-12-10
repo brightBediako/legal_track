@@ -151,13 +151,11 @@ export class AppointmentsService {
   }
 
   async getById(id: string, actor?: { userId?: string; role?: string }) {
-    if (actor?.userId) {
-      await this.portal.assertAppointmentAccess({
-        userId: actor.userId,
-        role: actor.role,
-        appointmentId: id,
-      });
-    }
+    await this.portal.assertAppointmentAccess({
+      userId: actor?.userId ?? '',
+      role: actor?.role,
+      appointmentId: id,
+    });
 
     const item = await this.prisma.appointment.findUnique({
       where: { id },
@@ -182,13 +180,11 @@ export class AppointmentsService {
     actorUserId?: string,
     actorRole?: string,
   ) {
-    if (actorUserId) {
-      await this.portal.assertAppointmentAccess({
-        userId: actorUserId,
-        role: actorRole,
-        appointmentId: id,
-      });
-    }
+    await this.portal.assertAppointmentAccess({
+      userId: actorUserId ?? '',
+      role: actorRole,
+      appointmentId: id,
+    });
 
     const existing = await this.prisma.appointment.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException('appointment not found');

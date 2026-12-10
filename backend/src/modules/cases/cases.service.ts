@@ -8,6 +8,16 @@ import { NotificationsService } from '../notifications/notifications.service';
 const CASE_STATUSES = ['open', 'pending', 'closed'] as const;
 const ASSIGNABLE_ROLES: Role[] = ['admin', 'lawyer'];
 
+const caseDocumentSelect = {
+  id: true,
+  filename: true,
+  provider: true,
+  category: true,
+  version: true,
+  sharedWithClient: true,
+  createdAt: true,
+} as const;
+
 const assigneeSelect = { id: true, name: true, email: true, role: true } as const;
 const timelineSelect = {
   id: true,
@@ -164,13 +174,11 @@ export class CasesService {
   }
 
   async getById(id: string, actor?: { userId?: string; role?: string }) {
-    if (actor?.userId) {
-      await this.portal.assertCaseAccess({
-        userId: actor.userId,
-        role: actor.role,
-        caseId: id,
-      });
-    }
+    await this.portal.assertCaseAccess({
+      userId: actor?.userId ?? '',
+      role: actor?.role,
+      caseId: id,
+    });
 
     const item = await this.prisma.case.findUnique({
       where: { id },
@@ -180,16 +188,11 @@ export class CasesService {
         },
         assignee: { select: assigneeSelect },
         documents: {
-          where: { isLatest: true },
+          where: this.portal.isClientRole(actor?.role)
+            ? { isLatest: true, sharedWithClient: true }
+            : { isLatest: true },
           orderBy: { createdAt: 'desc' },
-          select: {
-            id: true,
-            filename: true,
-            provider: true,
-            category: true,
-            version: true,
-            createdAt: true,
-          },
+          select: caseDocumentSelect,
         },
         timelineEvents: {
           orderBy: { createdAt: 'desc' },
@@ -217,13 +220,11 @@ export class CasesService {
     actorUserId?: string,
     actorRole?: string,
   ) {
-    if (actorUserId) {
-      await this.portal.assertCaseAccess({
-        userId: actorUserId,
-        role: actorRole,
-        caseId: id,
-      });
-    }
+    await this.portal.assertCaseAccess({
+      userId: actorUserId ?? '',
+      role: actorRole,
+      caseId: id,
+    });
 
     const existing = await this.prisma.case.findUnique({
       where: { id },
@@ -349,14 +350,7 @@ export class CasesService {
         documents: {
           where: { isLatest: true },
           orderBy: { createdAt: 'desc' },
-          select: {
-            id: true,
-            filename: true,
-            provider: true,
-            category: true,
-            version: true,
-            createdAt: true,
-          },
+          select: caseDocumentSelect,
         },
         timelineEvents: {
           orderBy: { createdAt: 'desc' },
@@ -432,13 +426,11 @@ export class CasesService {
     input: { title: string; body?: string },
     actor?: { userId?: string; role?: string },
   ) {
-    if (actor?.userId) {
-      await this.portal.assertCaseAccess({
-        userId: actor.userId,
-        role: actor.role,
-        caseId,
-      });
-    }
+    await this.portal.assertCaseAccess({
+      userId: actor?.userId ?? '',
+      role: actor?.role,
+      caseId,
+    });
 
     const existing = await this.prisma.case.findUnique({ where: { id: caseId } });
     if (!existing) throw new NotFoundException('case not found');

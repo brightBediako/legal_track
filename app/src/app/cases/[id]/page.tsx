@@ -25,6 +25,7 @@ type CaseDocument = {
   provider: string;
   category?: string;
   version?: number;
+  sharedWithClient?: boolean;
   createdAt: string;
 };
 
@@ -473,6 +474,13 @@ export default function CaseDetailPage() {
                           <p className="mt-1 app-help">
                             {documentCategoryLabel(d.category)} · v{d.version ?? 1}
                           </p>
+                          {!isClient ? (
+                            <span
+                              className={`app-status mt-1 ${d.sharedWithClient ? 'app-status-shared' : 'app-status-private'}`}
+                            >
+                              {d.sharedWithClient ? 'Shared with client' : 'Staff only'}
+                            </span>
+                          ) : null}
                         </div>
                         <a
                           className="app-btn-muted h-9 shrink-0 px-3"

@@ -2,18 +2,7 @@ import 'dotenv/config';
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
-
-function corsOrigins(): boolean | string | string[] {
-  const raw = process.env.CORS_ORIGINS?.trim();
-  if (!raw || raw === '*') {
-    // Dev-friendly default; production should set explicit origins.
-    if (process.env.NODE_ENV === 'production') {
-      console.warn('CORS_ORIGINS is unset in production; defaulting to reflect request origin');
-    }
-    return true;
-  }
-  return raw.split(',').map((o) => o.trim()).filter(Boolean);
-}
+import { configureApp } from './app.setup';
 
 async function bootstrap() {
   if (process.env.NODE_ENV === 'production') {
@@ -25,11 +14,7 @@ async function bootstrap() {
     }
   }
 
-  const app = await NestFactory.create(AppModule);
-  app.enableCors({
-    origin: corsOrigins(),
-    credentials: true,
-  });
+  const app = configureApp(await NestFactory.create(AppModule));
   const port = process.env.PORT ? Number(process.env.PORT) : 4000;
   await app.listen(port);
   // eslint-disable-next-line no-console

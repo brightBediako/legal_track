@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "incremental": false,
+    "types": ["jest", "node", "multer"]
+  },
+  "include": ["src/**/*.ts", "test/**/*.ts"]
+}

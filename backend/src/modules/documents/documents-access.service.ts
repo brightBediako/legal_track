@@ -26,13 +26,11 @@ export class DocumentsAccessService {
     documentId: string,
     actor?: { userId?: string; role?: string },
   ) {
-    if (actor?.userId) {
-      await this.portal.assertDocumentAccess({
-        userId: actor.userId,
-        role: actor.role,
-        documentId,
-      });
-    }
+    await this.portal.assertDocumentAccess({
+      userId: actor?.userId ?? '',
+      role: actor?.role,
+      documentId,
+    });
 
     const doc = await this.prisma.document.findUnique({
       where: { id: documentId },
@@ -74,13 +72,11 @@ export class DocumentsAccessService {
     documentId: string,
     actor?: { userId?: string; role?: string },
   ) {
-    if (actor?.userId) {
-      await this.portal.assertDocumentAccess({
-        userId: actor.userId,
-        role: actor.role,
-        documentId,
-      });
-    }
+    await this.portal.assertDocumentAccess({
+      userId: actor?.userId ?? '',
+      role: actor?.role,
+      documentId,
+    });
 
     const doc = await this.prisma.document.findUnique({
       where: { id: documentId },

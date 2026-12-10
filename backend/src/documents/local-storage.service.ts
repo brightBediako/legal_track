@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
+import { sanitizeStorageName } from './allowed-file-types';
 
 @Injectable()
 export class LocalStorageService {
@@ -18,7 +19,7 @@ export class LocalStorageService {
   async storeLocalFile(sourcePath: string, originalName: string) {
     await this.ensureUploadDir();
 
-    const safeName = originalName.replace(/[^a-zA-Z0-9._-]/g, '_');
+    const safeName = sanitizeStorageName(originalName);
     const key = `${Date.now()}-${safeName}`;
     const dest = path.join(this.uploadRoot, key);
 

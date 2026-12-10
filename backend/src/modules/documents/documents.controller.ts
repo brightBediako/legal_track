@@ -21,7 +21,10 @@ import { Role } from '../../common/enums/role.enum';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { throttleEnv } from '../../common/throttle.config';
-import { assertAllowedDocumentFile } from '../../documents/allowed-file-types';
+import {
+  assertAllowedDocumentFile,
+  clientFileBaseName,
+} from '../../documents/allowed-file-types';
 import { DocumentsService } from './documents.service';
 import { UpdateDocumentDto } from './dto/update-document.dto';
 import { UploadDocumentDto } from './dto/upload-document.dto';
@@ -60,7 +63,7 @@ export class DocumentsController {
     @Body() body: UpdateDocumentDto,
     @CurrentUser() user?: AuthUserPayload,
   ) {
-    return this.documentsService.updateCategory(id, body, {
+    return this.documentsService.update(id, body, {
       userId: user?.sub,
       role: user?.role,
     });
@@ -79,21 +82,25 @@ export class DocumentsController {
       return { message: 'file is required' };
     }
 
-    assertAllowedDocumentFile(file.originalname, file.mimetype);
+    // Client-supplied names may contain path segments (e.g. "../../x.pdf"); never use them in a path.
+    const originalName = clientFileBaseName(file.originalname);
+    const ext = assertAllowedDocumentFile(originalName, file.mimetype);
 
     const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'legal-track-'));
-    const tmpPath = path.join(tmpDir, file.originalname);
+    const tmpPath = path.join(tmpDir, `upload.${ext}`);
     await fs.writeFile(tmpPath, file.buffer);
 
     try {
       return await this.documentsService.uploadAndCreateRecord(
         {
           filePath: tmpPath,
-          originalName: file.originalname,
+          originalName,
           provider: body.provider,
           caseId: body.caseId,
           category: body.category,
           replacesDocumentId: body.replacesDocumentId,
+          sharedWithClient:
+            body.sharedWithClient === undefined ? undefined : body.sharedWithClient === 'true',
         },
         { userId: user?.sub, role: user?.role },
       );

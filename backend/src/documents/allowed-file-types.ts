@@ -20,6 +20,20 @@ const ALLOWED_SET = new Set<string>(ALLOWED_DOCUMENT_EXTENSIONS);
 export const ALLOWED_DOCUMENT_ACCEPT =
   '.png,.jpeg,.jpg,.docx,.doc,.pdf,.mp3,.mp4';
 
+/**
+ * Drop any directory parts a client put in an uploaded filename
+ * (both `/` and `\`, regardless of the server OS). Use for display names.
+ */
+export function clientFileBaseName(filename: string): string {
+  const base = (filename || '').split(/[\\/]/).pop() ?? '';
+  return base.trim() || 'file';
+}
+
+/** Restrict a filename to `[a-zA-Z0-9._-]` for use in storage keys / disk paths. */
+export function sanitizeStorageName(filename: string): string {
+  return clientFileBaseName(filename).replace(/[^a-zA-Z0-9._-]/g, '_');
+}
+
 export function getFileExtension(filename: string): string {
   const ext = path.extname(filename || '').toLowerCase().replace(/^\./, '');
   return ext;
