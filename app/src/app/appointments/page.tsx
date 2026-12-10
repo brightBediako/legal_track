@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { AppShell } from '../../components/layout/AppShell';
 import { apiGet } from '../../lib/api';
@@ -63,17 +64,17 @@ export default function AppointmentsPage() {
       }
       actions={
         isClient ? (
-          <a className="app-btn-muted" href="/dashboard">
+          <Link className="app-btn-muted" href="/dashboard">
             Dashboard
-          </a>
+          </Link>
         ) : (
           <div className="flex items-center gap-2">
-            <a className="app-btn-primary h-10 px-4" href="/appointments/new">
+            <Link className="app-btn-primary h-10 px-4" href="/appointments/new">
               New appointment
-            </a>
-            <a className="app-btn-muted" href="/dashboard">
+            </Link>
+            <Link className="app-btn-muted" href="/dashboard">
               Dashboard
-            </a>
+            </Link>
           </div>
         )
       }
@@ -140,9 +141,9 @@ export default function AppointmentsPage() {
                     {new Date(a.startsAt).toLocaleString()}
                   </td>
                   <td className="font-medium">
-                    <a href={`/appointments/${a.id}`} className="app-link">
+                    <Link href={`/appointments/${a.id}`} className="app-link">
                       {a.title}
-                    </a>
+                    </Link>
                   </td>
                   <td className="capitalize">{a.type}</td>
                   <td>

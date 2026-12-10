@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { AppShell } from '../../components/layout/AppShell';
 import { apiGet } from '../../lib/api';
@@ -189,12 +190,12 @@ export default function DashboardPage() {
                       <ul className="space-y-2 text-sm">
                         {search.clients.map((c) => (
                           <li key={c.id}>
-                            <a
+                            <Link
                               href={`/clients/${c.id}`}
                               className="font-medium text-slate-900 underline-offset-2 hover:underline"
                             >
                               {c.name}
-                            </a>
+                            </Link>
                             <span className="ml-2 text-slate-500">
                               {c.isActive ? 'Active' : 'Inactive'}
                             </span>
@@ -212,12 +213,12 @@ export default function DashboardPage() {
                     <ul className="space-y-2 text-sm">
                       {search.cases.map((c) => (
                         <li key={c.id}>
-                          <a
+                          <Link
                             href={`/cases/${c.id}`}
                             className="font-medium text-slate-900 underline-offset-2 hover:underline"
                           >
                             {c.title}
-                          </a>
+                          </Link>
                           <span className="ml-2 text-slate-500">{c.status}</span>
                         </li>
                       ))}
@@ -252,9 +253,9 @@ export default function DashboardPage() {
                 <div className="app-panel">
                   <div className="mb-3 flex items-center justify-between">
                     <h2 className="app-section-title">Upcoming court dates</h2>
-                    <a className="app-help underline-offset-2 hover:underline" href="/cases">
+                    <Link className="app-help underline-offset-2 hover:underline" href="/cases">
                       All cases
-                    </a>
+                    </Link>
                   </div>
                   {summary.upcomingCourtDates.length === 0 ? (
                     <p className="text-sm text-slate-500">No court dates in the next 30 days.</p>
@@ -262,12 +263,12 @@ export default function DashboardPage() {
                     <ul className="space-y-3 text-sm">
                       {summary.upcomingCourtDates.map((c) => (
                         <li key={c.id} className="border-t border-slate-100 pt-3 first:border-t-0 first:pt-0">
-                          <a
+                          <Link
                             href={`/cases/${c.id}`}
                             className="font-medium text-slate-900 underline-offset-2 hover:underline"
                           >
                             {c.title}
-                          </a>
+                          </Link>
                           <p className="mt-1 app-help">
                             {c.courtDate ? new Date(c.courtDate).toLocaleDateString() : '—'}
                             {isStaff && c.client ? ` · ${c.client.name}` : ''}
@@ -283,12 +284,12 @@ export default function DashboardPage() {
                     <h2 className="app-section-title">
                       {isClient ? 'Upcoming appointments' : 'Recent documents'}
                     </h2>
-                    <a
+                    <Link
                       className="app-help underline-offset-2 hover:underline"
                       href={isClient ? '/appointments' : '/documents'}
                     >
                       {isClient ? 'All appointments' : 'All documents'}
-                    </a>
+                    </Link>
                   </div>
                   {isClient ? (
                     !summary.upcomingAppointments || summary.upcomingAppointments.length === 0 ? (
@@ -297,12 +298,12 @@ export default function DashboardPage() {
                       <ul className="space-y-3 text-sm">
                         {summary.upcomingAppointments.map((a) => (
                           <li key={a.id} className="border-t border-slate-100 pt-3 first:border-t-0 first:pt-0">
-                            <a
+                            <Link
                               href={`/appointments/${a.id}`}
                               className="font-medium text-slate-900 underline-offset-2 hover:underline"
                             >
                               {a.title}
-                            </a>
+                            </Link>
                             <p className="mt-1 app-help">
                               {new Date(a.startsAt).toLocaleString()} · {a.type}
                             </p>
@@ -322,12 +323,12 @@ export default function DashboardPage() {
                             {d.case ? (
                               <>
                                 {' · '}
-                                <a
+                                <Link
                                   href={`/cases/${d.case.id}`}
                                   className="underline-offset-2 hover:underline"
                                 >
                                   {d.case.title}
-                                </a>
+                                </Link>
                               </>
                             ) : null}
                           </p>
@@ -342,9 +343,9 @@ export default function DashboardPage() {
                 <section className="app-panel">
                   <div className="mb-3 flex items-center justify-between">
                     <h2 className="app-section-title">Recent documents</h2>
-                    <a className="app-help underline-offset-2 hover:underline" href="/documents">
+                    <Link className="app-help underline-offset-2 hover:underline" href="/documents">
                       All documents
-                    </a>
+                    </Link>
                   </div>
                   {summary.recentDocuments.length === 0 ? (
                     <p className="text-sm text-slate-500">No documents yet.</p>
@@ -358,12 +359,12 @@ export default function DashboardPage() {
                             {d.case ? (
                               <>
                                 {' · '}
-                                <a
+                                <Link
                                   href={`/cases/${d.case.id}`}
                                   className="underline-offset-2 hover:underline"
                                 >
                                   {d.case.title}
-                                </a>
+                                </Link>
                               </>
                             ) : null}
                           </p>
@@ -378,13 +379,13 @@ export default function DashboardPage() {
                 <div className="mb-3 flex items-center justify-between">
                   <h2 className="app-section-title">Recently updated cases</h2>
                   {isStaff ? (
-                    <a className="app-btn-muted h-9 px-3" href="/cases/new">
+                    <Link className="app-btn-muted h-9 px-3" href="/cases/new">
                       New case
-                    </a>
+                    </Link>
                   ) : (
-                    <a className="app-btn-muted h-9 px-3" href="/documents/upload">
+                    <Link className="app-btn-muted h-9 px-3" href="/documents/upload">
                       Upload document
-                    </a>
+                    </Link>
                   )}
                 </div>
                 {summary.recentCases.length === 0 ? (
@@ -394,9 +395,9 @@ export default function DashboardPage() {
                     {summary.recentCases.map((c) => (
                       <li key={c.id} className="flex items-center justify-between gap-3 py-3">
                         <div>
-                          <a href={`/cases/${c.id}`} className="app-link">
+                          <Link href={`/cases/${c.id}`} className="app-link">
                             {c.title}
-                          </a>
+                          </Link>
                           <p className="mt-1 app-help">
                             <span className={`app-status app-status-${c.status}`}>{c.status}</span>
                             {isStaff && c.client ? ` · ${c.client.name}` : ''}
@@ -428,9 +429,9 @@ function MetricCard({
   href: string;
 }) {
   return (
-    <a href={href} className="app-metric transition-all hover:border-slate-300 hover:shadow-md">
+    <Link href={href} className="app-metric transition-all hover:border-slate-300 hover:shadow-md">
       <p className="app-metric-label">{label}</p>
       <p className="app-metric-value">{value}</p>
-    </a>
+    </Link>
   );
 }

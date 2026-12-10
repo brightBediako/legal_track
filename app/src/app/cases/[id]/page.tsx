@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { AppShell } from '../../../components/layout/AppShell';
@@ -222,12 +223,12 @@ export default function CaseDetailPage() {
       }
       actions={
         <div className="flex items-center gap-2">
-          <a className="app-btn-muted" href="/cases">
+          <Link className="app-btn-muted" href="/cases">
             Back to cases
-          </a>
-          <a className="app-btn-muted" href="/documents/upload">
+          </Link>
+          <Link className="app-btn-muted" href="/documents/upload">
             Upload document
-          </a>
+          </Link>
         </div>
       }
     >
@@ -386,12 +387,12 @@ export default function CaseDetailPage() {
                 <h2 className="mb-3 app-section-title">Client</h2>
                 {item.client ? (
                   <div className="text-sm text-slate-700">
-                    <a
+                    <Link
                       href={`/clients/${item.client.id}`}
                       className="font-medium text-slate-900 underline-offset-2 hover:underline"
                     >
                       {item.client.name}
-                    </a>
+                    </Link>
                     <p className="mt-1">{item.client.email ?? 'No email'}</p>
                     <p>{item.client.phone ?? 'No phone'}</p>
                   </div>
@@ -455,12 +456,12 @@ export default function CaseDetailPage() {
             <div className="app-panel">
               <div className="mb-3 flex items-center justify-between gap-2">
                 <h2 className="app-section-title">Documents</h2>
-                <a
+                <Link
                   className="app-help underline-offset-2 hover:underline"
                   href={`/documents?caseId=${encodeURIComponent(item.id)}`}
                 >
                   Full list
-                </a>
+                </Link>
               </div>
               {item.documents.length === 0 ? (
                 <p className="text-sm text-slate-500">No documents on this case.</p>
@@ -482,30 +483,30 @@ export default function CaseDetailPage() {
                             </span>
                           ) : null}
                         </div>
-                        <a
+                        <Link
                           className="app-btn-muted h-9 shrink-0 px-3"
                           href={`/documents/upload?caseId=${encodeURIComponent(item.id)}&replacesDocumentId=${encodeURIComponent(d.id)}`}
                         >
                           New version
-                        </a>
+                        </Link>
                       </div>
                     </li>
                   ))}
                 </ul>
               )}
               <div className="mt-4 flex flex-wrap gap-2">
-                <a
+                <Link
                   className="app-btn-muted inline-flex h-10 px-4"
                   href={`/documents/upload?caseId=${encodeURIComponent(item.id)}`}
                 >
                   Upload document
-                </a>
-                <a
+                </Link>
+                <Link
                   className="app-btn-muted inline-flex h-10 px-4"
                   href={`/documents?caseId=${encodeURIComponent(item.id)}`}
                 >
                   View all versions
-                </a>
+                </Link>
               </div>
             </div>
           </div>

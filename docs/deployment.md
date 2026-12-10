@@ -134,7 +134,7 @@ Schedule dumps before schema migrations or major releases.
 
 ## CI
 
-`.github/workflows/ci.yml` runs on pushes to `main`/`develop` and on pull requests: backend build + unit + e2e tests (against a throwaway Postgres) and the app type-check + `next build`. Keep it green before deploying.
+`.github/workflows/ci.yml` runs on pushes to `main`/`develop` and on pull requests: backend build + unit + e2e tests (against a throwaway Postgres) and the app lint (`--max-warnings 0`) + type-check + `next build`. Keep it green before deploying.
 
 ---
 

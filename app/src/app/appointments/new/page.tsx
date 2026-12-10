@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { AppShell } from '../../../components/layout/AppShell';
@@ -86,9 +87,9 @@ export default function NewAppointmentPage() {
       title="New appointment"
       subtitle="Schedule a consultation, court date, or meeting"
       actions={
-        <a className="app-btn-muted" href="/appointments">
+        <Link className="app-btn-muted" href="/appointments">
           Back to appointments
-        </a>
+        </Link>
       }
     >
       <form

@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { AppShell } from '../../../components/layout/AppShell';
@@ -167,15 +168,15 @@ function UploadDocumentPageContent() {
       subtitle="Local upload for testing (Cloudinary/S3 optional)"
       actions={
         <div className="flex items-center gap-2">
-          <a className="app-btn-muted" href="/documents">
+          <Link className="app-btn-muted" href="/documents">
             Documents
-          </a>
-          <a className="app-btn-muted" href="/cases">
+          </Link>
+          <Link className="app-btn-muted" href="/cases">
             Cases
-          </a>
-          <a className="app-btn-muted" href="/dashboard">
+          </Link>
+          <Link className="app-btn-muted" href="/dashboard">
             Dashboard
-          </a>
+          </Link>
         </div>
       }
     >

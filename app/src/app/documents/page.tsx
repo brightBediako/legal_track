@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { AppShell } from '../../components/layout/AppShell';
@@ -154,12 +155,12 @@ function DocumentsPageContent() {
       subtitle={caseId ? 'Filtered by case' : 'Uploaded files linked to cases'}
       actions={
         <div className="flex items-center gap-2">
-          <a className="app-btn-primary h-10 px-4" href={uploadHref}>
+          <Link className="app-btn-primary h-10 px-4" href={uploadHref}>
             Upload document
-          </a>
-          <a className="app-btn-muted" href="/cases">
+          </Link>
+          <Link className="app-btn-muted" href="/cases">
             Cases
-          </a>
+          </Link>
         </div>
       }
     >
@@ -248,9 +249,9 @@ function DocumentsPageContent() {
                   </td>
                   <td>
                     {doc.case ? (
-                      <a href={`/cases/${doc.case.id}`} className="app-link">
+                      <Link href={`/cases/${doc.case.id}`} className="app-link">
                         {doc.case.title}
-                      </a>
+                      </Link>
                     ) : (
                       '—'
                     )}
@@ -277,14 +278,14 @@ function DocumentsPageContent() {
                       >
                         {openingId === doc.id ? 'Opening…' : 'Open'}
                       </button>
-                      <a
+                      <Link
                         className="app-btn-muted h-9 px-3 inline-flex items-center"
                         href={`/documents/upload?replacesDocumentId=${encodeURIComponent(doc.id)}${
                           doc.caseId ? `&caseId=${encodeURIComponent(doc.caseId)}` : ''
                         }`}
                       >
                         New version
-                      </a>
+                      </Link>
                       {isStaff && doc.caseId ? (
                         <button
                           type="button"

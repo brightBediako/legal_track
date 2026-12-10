@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { AppShell } from '../../../components/layout/AppShell';
@@ -54,9 +55,9 @@ export default function NewUserPage() {
       title="New user"
       subtitle="Create a staff account and assign a role"
       actions={
-        <a className="app-btn-muted" href="/users">
+        <Link className="app-btn-muted" href="/users">
           Back to users
-        </a>
+        </Link>
       }
     >
       {!isAdmin ? (

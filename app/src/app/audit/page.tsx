@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { AppShell } from '../../components/layout/AppShell';
 import { apiGet } from '../../lib/api';
@@ -73,9 +74,9 @@ export default function AuditLogsPage() {
       title="Audit log"
       subtitle="Login history and critical activity"
       actions={
-        <a className="app-btn-muted" href="/dashboard">
+        <Link className="app-btn-muted" href="/dashboard">
           Dashboard
-        </a>
+        </Link>
       }
     >
       {!isAdmin ? (

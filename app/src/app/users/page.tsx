@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { AppShell } from '../../components/layout/AppShell';
 import { apiGet } from '../../lib/api';
@@ -68,17 +69,17 @@ export default function UsersPage() {
       actions={
         isAdmin ? (
           <div className="flex items-center gap-2">
-            <a className="app-btn-primary h-10 px-4" href="/users/new">
+            <Link className="app-btn-primary h-10 px-4" href="/users/new">
               New user
-            </a>
-            <a className="app-btn-muted" href="/dashboard">
+            </Link>
+            <Link className="app-btn-muted" href="/dashboard">
               Dashboard
-            </a>
+            </Link>
           </div>
         ) : (
-          <a className="app-btn-muted" href="/dashboard">
+          <Link className="app-btn-muted" href="/dashboard">
             Dashboard
-          </a>
+          </Link>
         )
       }
     >
@@ -140,9 +141,9 @@ export default function UsersPage() {
                   users.map((u) => (
                     <tr key={u.id}>
                       <td className="font-medium">
-                        <a className="app-link" href={`/users/${u.id}`}>
+                        <Link className="app-link" href={`/users/${u.id}`}>
                           {u.name || u.email}
-                        </a>
+                        </Link>
                       </td>
                       <td>{u.email}</td>
                       <td>{u.phone ?? '—'}</td>

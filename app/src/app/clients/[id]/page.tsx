@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { AppShell } from '../../../components/layout/AppShell';
@@ -138,12 +139,12 @@ function ClientDetailPageContent() {
       subtitle="Profile, edit, and history"
       actions={
         <div className="flex items-center gap-2">
-          <a className="app-btn-muted" href="/clients">
+          <Link className="app-btn-muted" href="/clients">
             Back to clients
-          </a>
-          <a className="app-btn-muted" href="/cases/new">
+          </Link>
+          <Link className="app-btn-muted" href="/cases/new">
             New case
-          </a>
+          </Link>
         </div>
       }
     >
@@ -259,12 +260,12 @@ function ClientDetailPageContent() {
               <ul className="flex flex-col gap-4">
                 {client.cases.map((c) => (
                   <li key={c.id} className="border-t border-slate-100 pt-4 first:border-t-0 first:pt-0">
-                    <a
+                    <Link
                       href={`/cases/${c.id}`}
                       className="font-medium text-slate-900 underline-offset-2 hover:underline"
                     >
                       {c.title}
-                    </a>
+                    </Link>
                     <p className="mt-1 app-help">
                       Status: {c.status}
                       {c.courtDate
@@ -275,12 +276,12 @@ function ClientDetailPageContent() {
                       <ul className="mt-2 space-y-1 text-sm text-slate-700">
                         {c.documents.map((d) => (
                           <li key={d.id}>
-                            <a
+                            <Link
                               href="/documents"
                               className="underline-offset-2 hover:underline"
                             >
                               {d.filename}
-                            </a>
+                            </Link>
                           </li>
                         ))}
                       </ul>
