@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { AppShell } from '../../components/layout/AppShell';
 import { apiGet, apiPatch } from '../../lib/api';
@@ -96,9 +97,9 @@ export default function SettingsPage() {
       title="Settings"
       subtitle="Firm configuration and role permissions"
       actions={
-        <a className="app-btn-muted" href="/dashboard">
+        <Link className="app-btn-muted" href="/dashboard">
           Dashboard
-        </a>
+        </Link>
       }
     >
       {!isAdmin ? (
@@ -196,9 +197,9 @@ export default function SettingsPage() {
                 </li>
               ))}
             </ul>
-            <a className="app-btn-muted mt-4 inline-flex h-10 px-4" href="/users">
+            <Link className="app-btn-muted mt-4 inline-flex h-10 px-4" href="/users">
               Manage users & roles
-            </a>
+            </Link>
           </div>
         </div>
       ) : null}

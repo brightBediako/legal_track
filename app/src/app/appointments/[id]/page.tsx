@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { AppShell } from '../../../components/layout/AppShell';
@@ -123,9 +124,9 @@ export default function AppointmentDetailPage() {
       title={item?.title ?? 'Appointment'}
       subtitle={canEdit ? 'Edit schedule details' : 'Appointment details'}
       actions={
-        <a className="app-btn-muted" href="/appointments">
+        <Link className="app-btn-muted" href="/appointments">
           Back to appointments
-        </a>
+        </Link>
       }
     >
       {loading ? <p className="text-sm text-slate-500">Loading…</p> : null}
@@ -253,12 +254,12 @@ export default function AppointmentDetailPage() {
               <dt className="text-slate-500">Case</dt>
               <dd className="text-slate-900">
                 {item.case ? (
-                  <a
+                  <Link
                     href={`/cases/${item.case.id}`}
                     className="underline-offset-2 hover:underline"
                   >
                     {item.case.title}
-                  </a>
+                  </Link>
                 ) : (
                   '—'
                 )}

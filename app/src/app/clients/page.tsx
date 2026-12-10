@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { AppShell } from '../../components/layout/AppShell';
 import { apiGet } from '../../lib/api';
@@ -50,12 +51,12 @@ export default function ClientsPage() {
       subtitle="Manage client records and details"
       actions={
         <div className="flex items-center gap-2">
-          <a className="app-btn-primary h-10 px-4" href="/clients/new">
+          <Link className="app-btn-primary h-10 px-4" href="/clients/new">
             New client
-          </a>
-          <a className="app-btn-muted" href="/dashboard">
+          </Link>
+          <Link className="app-btn-muted" href="/dashboard">
             Dashboard
-          </a>
+          </Link>
         </div>
       }
     >
@@ -101,9 +102,9 @@ export default function ClientsPage() {
               clients.map((c) => (
                 <tr key={c.id}>
                   <td className="font-medium">
-                    <a className="app-link" href={`/clients/${c.id}`}>
+                    <Link className="app-link" href={`/clients/${c.id}`}>
                       {c.name}
-                    </a>
+                    </Link>
                   </td>
                   <td>{c.email ?? '—'}</td>
                   <td>{c.phone ?? '—'}</td>

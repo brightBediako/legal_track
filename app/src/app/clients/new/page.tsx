@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { apiPost } from '../../../lib/api';
@@ -62,9 +63,9 @@ export default function NewClientPage() {
       title="New client"
       subtitle="Register a client and create their portal login"
       actions={
-        <a className="app-btn-muted" href="/clients">
+        <Link className="app-btn-muted" href="/clients">
           Back to clients
-        </a>
+        </Link>
       }
     >
       <form

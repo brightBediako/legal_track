@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { AppShell } from '../../components/layout/AppShell';
@@ -60,9 +61,9 @@ export default function AccountPage() {
       subtitle={mustChange ? 'Update your temporary password to continue' : 'Change your password'}
       actions={
         mustChange ? undefined : (
-          <a className="app-btn-muted" href="/dashboard">
+          <Link className="app-btn-muted" href="/dashboard">
             Dashboard
-          </a>
+          </Link>
         )
       }
     >

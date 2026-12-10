@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { apiGet, apiPost } from '../../../lib/api';
@@ -108,9 +109,9 @@ export default function NewCasePage() {
       title="New case"
       subtitle="Create, assign a lawyer, and optionally link a client"
       actions={
-        <a className="app-btn-muted" href="/cases">
+        <Link className="app-btn-muted" href="/cases">
           Back to cases
-        </a>
+        </Link>
       }
     >
       <form

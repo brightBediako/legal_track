@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { AppShell } from '../../components/layout/AppShell';
@@ -86,17 +87,17 @@ function CasesPageContent() {
       subtitle={isClient ? 'Your matters and statuses' : 'Track active matters and statuses'}
       actions={
         isClient ? (
-          <a className="app-btn-muted" href="/documents/upload">
+          <Link className="app-btn-muted" href="/documents/upload">
             Upload document
-          </a>
+          </Link>
         ) : (
           <div className="flex items-center gap-2">
-            <a className="app-btn-primary h-10 px-4" href="/cases/new">
+            <Link className="app-btn-primary h-10 px-4" href="/cases/new">
               New case
-            </a>
-            <a className="app-btn-muted" href="/clients">
+            </Link>
+            <Link className="app-btn-muted" href="/clients">
               Clients
-            </a>
+            </Link>
           </div>
         )
       }
@@ -173,9 +174,9 @@ function CasesPageContent() {
               cases.map((c) => (
                 <tr key={c.id}>
                   <td className="font-medium">
-                    <a className="app-link" href={`/cases/${c.id}`}>
+                    <Link className="app-link" href={`/cases/${c.id}`}>
                       {c.title}
-                    </a>
+                    </Link>
                   </td>
                   <td>
                     <span className={`app-status app-status-${c.status}`}>{c.status}</span>
@@ -185,12 +186,12 @@ function CasesPageContent() {
                       isClient ? (
                         c.client.name
                       ) : (
-                        <a
+                        <Link
                           href={`/clients/${c.client.id}`}
                           className="underline-offset-2 hover:underline"
                         >
                           {c.client.name}
-                        </a>
+                        </Link>
                       )
                     ) : (
                       '—'

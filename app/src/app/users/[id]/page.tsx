@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { AppShell } from '../../../components/layout/AppShell';
@@ -99,9 +100,9 @@ export default function UserDetailPage() {
       title={item?.name || item?.email || 'User'}
       subtitle="Staff profile, role assignment, and password reset"
       actions={
-        <a className="app-btn-muted" href="/users">
+        <Link className="app-btn-muted" href="/users">
           Back to users
-        </a>
+        </Link>
       }
     >
       {!isAdmin ? (
@@ -130,9 +131,9 @@ export default function UserDetailPage() {
             This is a client portal account created when the client was registered. Manage the
             profile from{' '}
             {item.clientId ? (
-              <a className="font-medium underline-offset-2 hover:underline" href={`/clients/${item.clientId}`}>
+              <Link className="font-medium underline-offset-2 hover:underline" href={`/clients/${item.clientId}`}>
                 the client page
-              </a>
+              </Link>
             ) : (
               'Clients'
             )}

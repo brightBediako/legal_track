@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { AppShell } from '../../components/layout/AppShell';
 import { apiGet, apiPatch } from '../../lib/api';
@@ -90,9 +91,9 @@ export default function NotificationsPage() {
           >
             {marking ? 'Updating…' : 'Mark all read'}
           </button>
-          <a className="app-btn-muted" href="/dashboard">
+          <Link className="app-btn-muted" href="/dashboard">
             Dashboard
-          </a>
+          </Link>
         </div>
       }
     >
@@ -147,9 +148,9 @@ export default function NotificationsPage() {
                       </div>
                       <div className="flex shrink-0 items-center gap-2">
                         {n.href ? (
-                          <a className="app-btn-muted h-9 px-3" href={n.href}>
+                          <Link className="app-btn-muted h-9 px-3" href={n.href}>
                             Open
-                          </a>
+                          </Link>
                         ) : null}
                         {unread ? (
                           <button

@@ -202,8 +202,11 @@ export function AppShell({ title, subtitle, actions, children }: Readonly<AppShe
     router.replace('/account');
   }, [mustChangePassword, pathname, router]);
 
+  // Keyed on the user id so a token refresh (new user object, same user) doesn't refetch.
+  const authUserId = authUser?.id;
+
   useEffect(() => {
-    if (!authUser || mustChangePassword) {
+    if (!authUserId || mustChangePassword) {
       setUnreadCount(0);
       return;
     }
@@ -225,7 +228,7 @@ export function AppShell({ title, subtitle, actions, children }: Readonly<AppShe
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [authUser?.id, pathname, mustChangePassword]);
+  }, [authUserId, pathname, mustChangePassword]);
 
   async function onSignOut() {
     if (signingOut) return;
