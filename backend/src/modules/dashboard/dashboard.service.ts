@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { ForbiddenException, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PortalScopeService } from '../../common/portal-scope.service';
 import { PrismaService } from '../../database/prisma.service';
@@ -11,16 +11,21 @@ export class DashboardService {
   ) {}
 
   async summary(actor?: { userId?: string; role?: string }) {
-    if (this.portal.isClientRole(actor?.role) && actor?.userId) {
-      return this.clientSummary(actor.userId);
+    const { userId, role } = this.portal.requireActor(actor);
+    if (this.portal.isClientRole(role)) {
+      return this.clientSummary(userId);
     }
-    if (this.portal.isLawyerRole(actor?.role) && actor?.userId) {
-      return this.lawyerSummary(actor.userId);
+    if (this.portal.isLawyerRole(role)) {
+      return this.lawyerSummary(userId);
     }
-    return this.staffSummary();
+    if (this.portal.isFirmWideStaff(role)) {
+      return this.staffSummary();
+    }
+    throw new ForbiddenException('role is not permitted to access this data');
   }
 
   async search(q: string, actor?: { userId?: string; role?: string }) {
+    this.portal.requireActor(actor);
     const term = q?.trim();
     if (!term) {
       return { clients: [], cases: [] };

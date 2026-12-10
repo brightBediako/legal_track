@@ -19,6 +19,20 @@ export class PortalScopeService {
     return role === 'admin' || role === 'clerk';
   }
 
+  /**
+   * Every scoped call must carry an authenticated user id and role.
+   * Missing context is denied (fail closed) instead of being treated as firm-wide.
+   */
+  requireActor(actor?: { userId?: string | null; role?: string | null }): {
+    userId: string;
+    role: string;
+  } {
+    if (!actor?.userId || !actor.role) {
+      throw new ForbiddenException('missing user context');
+    }
+    return { userId: actor.userId, role: actor.role };
+  }
+
   async getLinkedClientId(userId: string): Promise<string | null> {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
@@ -38,18 +52,22 @@ export class PortalScopeService {
     return clientId;
   }
 
-  /** Prisma filter for cases visible to this actor (undefined = no extra filter). */
+  /**
+   * Prisma filter for cases visible to this actor.
+   * undefined = firm-wide (admin/clerk only); unknown roles are denied.
+   */
   async caseWhereForActor(actor?: {
     userId?: string;
     role?: string;
   }): Promise<Prisma.CaseWhereInput | undefined> {
-    if (!actor?.userId || !actor.role) return undefined;
-    if (this.isClientRole(actor.role)) {
-      return { clientId: await this.requireLinkedClientId(actor.userId) };
+    const { userId, role } = this.requireActor(actor);
+    if (this.isClientRole(role)) {
+      return { clientId: await this.requireLinkedClientId(userId) };
     }
-    if (this.isLawyerRole(actor.role)) {
-      return { assigneeId: actor.userId };
+    if (this.isLawyerRole(role)) {
+      return { assigneeId: userId };
     }
+    this.assertFirmWideStaff(role);
     return undefined;
   }
 
@@ -57,13 +75,14 @@ export class PortalScopeService {
     userId?: string;
     role?: string;
   }): Promise<Prisma.DocumentWhereInput | undefined> {
-    if (!actor?.userId || !actor.role) return undefined;
-    if (this.isClientRole(actor.role)) {
-      return { case: { clientId: await this.requireLinkedClientId(actor.userId) } };
+    const { userId, role } = this.requireActor(actor);
+    if (this.isClientRole(role)) {
+      return { case: { clientId: await this.requireLinkedClientId(userId) } };
     }
-    if (this.isLawyerRole(actor.role)) {
-      return { case: { assigneeId: actor.userId } };
+    if (this.isLawyerRole(role)) {
+      return { case: { assigneeId: userId } };
     }
+    this.assertFirmWideStaff(role);
     return undefined;
   }
 
@@ -71,19 +90,26 @@ export class PortalScopeService {
     userId?: string;
     role?: string;
   }): Promise<Prisma.AppointmentWhereInput | undefined> {
-    if (!actor?.userId || !actor.role) return undefined;
-    if (this.isClientRole(actor.role)) {
-      return { clientId: await this.requireLinkedClientId(actor.userId) };
+    const { userId, role } = this.requireActor(actor);
+    if (this.isClientRole(role)) {
+      return { clientId: await this.requireLinkedClientId(userId) };
     }
-    if (this.isLawyerRole(actor.role)) {
+    if (this.isLawyerRole(role)) {
       return {
         OR: [
-          { case: { assigneeId: actor.userId } },
-          { client: { cases: { some: { assigneeId: actor.userId } } } },
+          { case: { assigneeId: userId } },
+          { client: { cases: { some: { assigneeId: userId } } } },
         ],
       };
     }
+    this.assertFirmWideStaff(role);
     return undefined;
+  }
+
+  private assertFirmWideStaff(role: string) {
+    if (!this.isFirmWideStaff(role)) {
+      throw new ForbiddenException('role is not permitted to access this data');
+    }
   }
 
   async assertCaseAccess(input: {
@@ -91,7 +117,8 @@ export class PortalScopeService {
     role?: string;
     caseId: string;
   }) {
-    if (this.isFirmWideStaff(input.role) || !input.role) return;
+    this.requireActor(input);
+    if (this.isFirmWideStaff(input.role)) return;
 
     if (this.isClientRole(input.role)) {
       const clientId = await this.requireLinkedClientId(input.userId);
@@ -111,7 +138,10 @@ export class PortalScopeService {
       if (!item) {
         throw new ForbiddenException('not allowed to access this case (not assigned to you)');
       }
+      return;
     }
+
+    throw new ForbiddenException('role is not permitted to access this data');
   }
 
   async assertDocumentAccess(input: {
@@ -119,7 +149,8 @@ export class PortalScopeService {
     role?: string;
     documentId: string;
   }) {
-    if (this.isFirmWideStaff(input.role) || !input.role) return;
+    this.requireActor(input);
+    if (this.isFirmWideStaff(input.role)) return;
 
     if (this.isClientRole(input.role)) {
       const clientId = await this.requireLinkedClientId(input.userId);
@@ -145,7 +176,10 @@ export class PortalScopeService {
       if (!doc) {
         throw new ForbiddenException('not allowed to access this document (case not assigned)');
       }
+      return;
     }
+
+    throw new ForbiddenException('role is not permitted to access this data');
   }
 
   async assertAppointmentAccess(input: {
@@ -153,7 +187,8 @@ export class PortalScopeService {
     role?: string;
     appointmentId: string;
   }) {
-    if (this.isFirmWideStaff(input.role) || !input.role) return;
+    this.requireActor(input);
+    if (this.isFirmWideStaff(input.role)) return;
 
     if (this.isClientRole(input.role)) {
       const clientId = await this.requireLinkedClientId(input.userId);
@@ -179,7 +214,10 @@ export class PortalScopeService {
       if (!item) {
         throw new ForbiddenException('not allowed to access this appointment');
       }
+      return;
     }
+
+    throw new ForbiddenException('role is not permitted to access this data');
   }
 
   /**

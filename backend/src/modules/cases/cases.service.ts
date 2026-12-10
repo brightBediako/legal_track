@@ -164,13 +164,11 @@ export class CasesService {
   }
 
   async getById(id: string, actor?: { userId?: string; role?: string }) {
-    if (actor?.userId) {
-      await this.portal.assertCaseAccess({
-        userId: actor.userId,
-        role: actor.role,
-        caseId: id,
-      });
-    }
+    await this.portal.assertCaseAccess({
+      userId: actor?.userId ?? '',
+      role: actor?.role,
+      caseId: id,
+    });
 
     const item = await this.prisma.case.findUnique({
       where: { id },
@@ -217,13 +215,11 @@ export class CasesService {
     actorUserId?: string,
     actorRole?: string,
   ) {
-    if (actorUserId) {
-      await this.portal.assertCaseAccess({
-        userId: actorUserId,
-        role: actorRole,
-        caseId: id,
-      });
-    }
+    await this.portal.assertCaseAccess({
+      userId: actorUserId ?? '',
+      role: actorRole,
+      caseId: id,
+    });
 
     const existing = await this.prisma.case.findUnique({
       where: { id },
@@ -432,13 +428,11 @@ export class CasesService {
     input: { title: string; body?: string },
     actor?: { userId?: string; role?: string },
   ) {
-    if (actor?.userId) {
-      await this.portal.assertCaseAccess({
-        userId: actor.userId,
-        role: actor.role,
-        caseId,
-      });
-    }
+    await this.portal.assertCaseAccess({
+      userId: actor?.userId ?? '',
+      role: actor?.role,
+      caseId,
+    });
 
     const existing = await this.prisma.case.findUnique({ where: { id: caseId } });
     if (!existing) throw new NotFoundException('case not found');
