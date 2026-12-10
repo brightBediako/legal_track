@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { Prisma } from '@prisma/client';
 import { PortalScopeService } from '../../common/portal-scope.service';
 import { PrismaService } from '../../database/prisma.service';
+import { sanitizeStorageName } from '../../documents/allowed-file-types';
 import { parseDocumentCategory } from '../../documents/document-categories';
 import { CloudinaryService } from '../../documents/cloudinary.service';
 import { LocalStorageService } from '../../documents/local-storage.service';
@@ -234,7 +235,7 @@ export class DocumentsService {
       url = res.secure_url || res.url;
       providerKey = res.public_id;
     } else {
-      const key = `documents/${Date.now()}-${input.originalName}`;
+      const key = `documents/${Date.now()}-${sanitizeStorageName(input.originalName)}`;
       const res = await this.s3.uploadLocalFile(input.filePath, key);
       url = res.url;
       providerKey = res.key;
