@@ -33,7 +33,7 @@ When the API boots, it creates the admin account from `ADMIN_EMAIL` and `ADMIN_P
 ## Scripts
 
 | Command | What it does |
-|---|---|
+| --- | --- |
 | `npm run dev` | Start with auto-reload (`ts-node-dev`) |
 | `npm run build` / `npm start` | Compile to `dist/` and run the compiled build (used in production) |
 | `npm test` | Unit tests; no database needed |
@@ -54,7 +54,7 @@ The repository root has matching aliases, for example `npm run dev:backend` and 
 [`.env.example`](.env.example) lists every variable with comments. These are the important ones:
 
 | Variable | Required | Notes |
-|---|---|---|
+|---| --- | --- |
 | `DATABASE_URL` | yes | Full Postgres URL, e.g. `postgresql://user:pass@localhost:5432/legaltrack?schema=public`. Write the values out in full; Prisma doesn't expand `${VAR}` placeholders. |
 | `JWT_SECRET` | yes | Any long random string. In production the API refuses to start if it's missing or left as the example value. |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | yes | The admin account created on boot. |
@@ -69,7 +69,7 @@ The repository root has matching aliases, for example `npm run dev:backend` and 
 
 ## Project layout
 
-```
+```text
 src/
   main.ts                  entry point: production checks, then configureApp() and listen
   app.setup.ts             configureApp(): ValidationPipe + CORS (shared with the e2e tests)
@@ -110,7 +110,7 @@ upload/                    files stored by the local provider (gitignored)
 All routes need a Bearer token except `GET /` and `/auth/*`. In the Roles column, *all* means admin, lawyer, clerk and client; the results are still filtered by record scoping.
 
 | Area | Routes | Roles |
-|---|---|---|
+|---| --- | --- |
 | Auth | `POST /auth/login`, `/auth/refresh`, `/auth/logout` | public |
 | Users | `GET/POST /users`, `GET/PATCH /users/:id` | admin |
 | | `GET /users/assignable` | admin, lawyer, clerk |
@@ -152,21 +152,23 @@ npm run test:e2e    # starts the full app in-process against DATABASE_URL
 
 ## Common tasks
 
-**Change the data model**
+### Change the data model
 
 1. Edit `prisma/schema.prisma`.
 2. `npm run db:migrate:dev -- --name short_description`: creates and applies a migration.
 3. `npm run db:generate`.
 4. Commit the schema and the new `prisma/migrations/<timestamp>_<name>/` folder.
 
-**Add an endpoint**
+### Add an endpoint
 
 1. Add a DTO class in `modules/<feature>/dto/` with class-validator decorators.
 2. In the controller, use `@UseGuards(JwtAuthGuard, RolesGuard)` and `@Roles(...)`, and pass `@CurrentUser()` to the service.
 3. In the service, scope reads and writes with `PortalScopeService` (`*WhereForActor`, `assert*Access`), and log changes with `AuditService`.
 4. Add an e2e test covering 401 without a token, 403 for the wrong role, 400 for an invalid body, and the success case.
 
-**Reset the admin password:** set `ADMIN_FORCE_RESET=true` and restart, or run `npm run db:seed:admin`. Then set it back to `false`.
+### Reset the admin password
+
+Set `ADMIN_FORCE_RESET=true` and restart, or run `npm run db:seed:admin`. Then set it back to `false`.
 
 ---
 
