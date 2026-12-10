@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { AppShell } from '../../components/layout/AppShell';
+import { MessageDeliveryLog } from '../../components/settings/MessageDeliveryLog';
 import { apiGet, apiPatch } from '../../lib/api';
 import { useAuthStore } from '../../store/auth.store';
 
@@ -203,6 +204,8 @@ export default function SettingsPage() {
           </div>
         </div>
       ) : null}
+
+      {isAdmin ? <MessageDeliveryLog /> : null}
     </AppShell>
   );
 }

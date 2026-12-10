@@ -58,6 +58,30 @@ describe('Auth (e2e)', () => {
       .expect(401);
   });
 
+  it('lets each user read and change their own reminder channels', async () => {
+    const { user } = await ctx.createPortalClient();
+    const auth = { Authorization: `Bearer ${user!.token}` };
+
+    const initial = await ctx.http().get('/users/me/preferences').set(auth).expect(200);
+    expect(initial.body).toMatchObject({ notifyEmail: true, notifySms: false, notifyWhatsapp: false });
+
+    const updated = await ctx.http()
+      .patch('/users/me/preferences')
+      .set(auth)
+      .send({ notifySms: true, notifyWhatsapp: true })
+      .expect(200);
+    expect(updated.body).toMatchObject({ notifySms: true, notifyWhatsapp: true });
+
+    await ctx.http().patch('/users/me/preferences').set(auth).send({ notifySms: 'yes' }).expect(400);
+    await ctx.http().patch('/users/me/preferences').set(auth).send({}).expect(400);
+  });
+
+  it('restricts the delivery log to admins', async () => {
+    const { user } = await ctx.createPortalClient();
+    await ctx.http().get('/messaging/deliveries').set('Authorization', `Bearer ${user!.token}`).expect(403);
+    await ctx.http().get('/messaging/deliveries').set('Authorization', `Bearer ${ctx.admin.token}`).expect(200);
+  });
+
   it('blocks a new client portal account until the temporary password is changed', async () => {
     const { email, tempPassword } = await ctx.createPortalClient({ activate: false });
     const first = await ctx.login(email, tempPassword);

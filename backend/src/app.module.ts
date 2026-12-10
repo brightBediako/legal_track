@@ -15,6 +15,7 @@ import { DocumentsModule } from './modules/documents/documents.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { AppointmentsModule } from './modules/appointments/appointments.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
+import { MessagingModule } from './messaging/messaging.module';
 import { SettingsModule } from './modules/settings/settings.module';
 
 const throttle = throttleEnv();
@@ -36,6 +37,7 @@ const throttle = throttleEnv();
     PrismaModule,
     BootstrapModule,
     AuditModule,
+    MessagingModule,
     NotificationsModule,
     AuthModule,
     UsersModule,

@@ -1,14 +1,24 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Prisma, Role } from '@prisma/client';
 import { PrismaService } from '../../database/prisma.service';
+import { MessagingService } from '../../messaging/messaging.service';
 
-export type NotificationType = 'case_update' | 'appointment' | 'document' | 'internal';
+export type NotificationType =
+  | 'case_update'
+  | 'appointment'
+  | 'document'
+  | 'hearing_report'
+  | 'reminder'
+  | 'internal';
 
 @Injectable()
 export class NotificationsService {
   private readonly logger = new Logger(NotificationsService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly messaging: MessagingService,
+  ) {}
 
   async listForUser(userId: string, query?: { unreadOnly?: boolean; limit?: number }) {
     const take = Math.min(Math.max(query?.limit ?? 50, 1), 200);
@@ -58,7 +68,20 @@ export class NotificationsService {
     entity?: string;
     entityId?: string;
     href?: string;
+  }, options?: {
+    /** Also send on the user's opted-in external channels (email / SMS / WhatsApp). */
+    external?: boolean;
+    /** Recorded on deliveries, e.g. "reminder:court_date:<caseId>:7d". */
+    context?: string;
   }) {
+    if (options?.external) {
+      await this.messaging.sendToUser(input.userId, {
+        title: input.title,
+        body: input.body,
+        href: input.href,
+        context: options.context,
+      });
+    }
     try {
       return await this.prisma.notification.create({
         data: {

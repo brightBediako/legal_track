@@ -146,6 +146,7 @@ export class TestContext {
     await this.prisma.case.deleteMany({
       where: { OR: [{ id: { in: caseIds } }, { clientId: { in: clientIds } }] },
     });
+    await this.prisma.messageDelivery.deleteMany({ where: { userId: { in: userIds } } });
     await this.prisma.user.deleteMany({ where: { id: { in: userIds } } });
     await this.prisma.client.deleteMany({ where: { id: { in: clientIds } } });
     await this.app.close();

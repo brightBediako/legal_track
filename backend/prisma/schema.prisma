@@ -29,6 +29,11 @@ model User {
   client   Client? @relation(fields: [clientId], references: [id])
   mustChangePassword Boolean @default(false)
 
+  /// Outbound reminder channels (in-app notifications are always on).
+  notifyEmail    Boolean @default(true)
+  notifySms      Boolean @default(false)
+  notifyWhatsapp Boolean @default(false)
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -37,6 +42,7 @@ model User {
   assignedCases       Case[] @relation("CaseAssignee")
   timelineEvents      CaseTimelineEvent[]
   refreshTokens       RefreshToken[]
+  messageDeliveries   MessageDelivery[]
 }
 
 model RefreshToken {
@@ -169,6 +175,8 @@ model Notification {
   readAt   DateTime?
 
   createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
 }
 
 model AuditLog {
@@ -188,4 +196,27 @@ model SystemSettings {
   supportPhone String?
   timezone     String  @default("Africa/Accra")
   updatedAt    DateTime @updatedAt
+}
+
+/// One outbound message attempt on an external channel (email / sms / whatsapp).
+model MessageDelivery {
+  id         String  @id @default(uuid())
+  userId     String?
+  user       User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+  channel    String  // email | sms | whatsapp
+  provider   String  // e.g. "log" until real providers are configured
+  recipient  String  // email address or phone number
+  subject    String?
+  body       String
+  status     String  // sent | failed | skipped
+  error      String?
+  providerMessageId String?
+  /// What triggered it, e.g. "reminder:court_date:<caseId>:7d" or "hearing_report:<id>"
+  context    String?
+
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([channel, status])
+  @@index([createdAt])
 }

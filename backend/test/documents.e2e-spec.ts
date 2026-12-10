@@ -107,6 +107,12 @@ describe('Documents (e2e)', () => {
         where: { userId: client.id, entityId: v2.id, type: 'document' },
       });
       expect(note?.title).toContain('private-v2.pdf');
+
+      // Also sent on the client's external channels (email on by default; log provider).
+      const delivery = await ctx.prisma.messageDelivery.findFirst({
+        where: { userId: client.id, context: `document_shared:${v2.id}` },
+      });
+      expect(delivery).toMatchObject({ channel: 'email', status: 'sent', recipient: client.email });
     });
 
     it('always shares a client’s own upload', async () => {
