@@ -54,7 +54,7 @@ The repository root has matching aliases, for example `npm run dev:backend` and 
 [`.env.example`](.env.example) lists every variable with comments. These are the important ones:
 
 | Variable | Required | Notes |
-|---| --- | --- |
+| --- | --- | --- |
 | `DATABASE_URL` | yes | Full Postgres URL, e.g. `postgresql://user:pass@localhost:5432/legaltrack?schema=public`. Write the values out in full; Prisma doesn't expand `${VAR}` placeholders. |
 | `JWT_SECRET` | yes | Any long random string. In production the API refuses to start if it's missing or left as the example value. |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | yes | The admin account created on boot. |
@@ -110,7 +110,7 @@ upload/                    files stored by the local provider (gitignored)
 All routes need a Bearer token except `GET /` and `/auth/*`. In the Roles column, *all* means admin, lawyer, clerk and client; the results are still filtered by record scoping.
 
 | Area | Routes | Roles |
-|---| --- | --- |
+| --- | --- | --- |
 | Auth | `POST /auth/login`, `/auth/refresh`, `/auth/logout` | public |
 | Users | `GET/POST /users`, `GET/PATCH /users/:id` | admin |
 | | `GET /users/assignable` | admin, lawyer, clerk |
