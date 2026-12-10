@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { AppShell } from '../../components/layout/AppShell';
 import { DOCUMENT_CATEGORIES, documentCategoryLabel } from '../../lib/document-categories';
@@ -30,7 +30,7 @@ type AccessResponse = {
   expiresInSeconds?: number;
 };
 
-export default function DocumentsPage() {
+function DocumentsPageContent() {
   const hydrate = useAuthStore((s) => s.hydrateFromStorage);
   const user = useAuthStore((s) => s.user);
   const isStaff = Boolean(user) && user?.role !== 'client';
@@ -308,5 +308,14 @@ export default function DocumentsPage() {
         </table>
       </div>
     </AppShell>
+  );
+}
+
+// useSearchParams() needs a Suspense boundary for `next build` (static prerender).
+export default function DocumentsPage() {
+  return (
+    <Suspense fallback={<p className="p-6 text-sm text-slate-500">Loading…</p>}>
+      <DocumentsPageContent />
+    </Suspense>
   );
 }

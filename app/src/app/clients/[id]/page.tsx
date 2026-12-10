@@ -1,7 +1,7 @@
 'use client';
 
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { AppShell } from '../../../components/layout/AppShell';
 import { apiDelete, apiGet, apiPatch } from '../../../lib/api';
 import { useAuthStore } from '../../../store/auth.store';
@@ -41,7 +41,7 @@ type ClientDetail = {
   } | null;
 };
 
-export default function ClientDetailPage() {
+function ClientDetailPageContent() {
   const params = useParams<{ id: string }>();
   const id = params.id;
   const router = useRouter();
@@ -295,5 +295,14 @@ export default function ClientDetailPage() {
         </div>
       ) : null}
     </AppShell>
+  );
+}
+
+// useSearchParams() needs a Suspense boundary for `next build` (static prerender).
+export default function ClientDetailPage() {
+  return (
+    <Suspense fallback={<p className="p-6 text-sm text-slate-500">Loading…</p>}>
+      <ClientDetailPageContent />
+    </Suspense>
   );
 }
