@@ -369,6 +369,6 @@ export class DocumentsService {
       entity: 'Document',
       entityId: doc.id,
       href: `/cases/${doc.caseId}`,
-    });
+    }, { external: true, context: `document_shared:${doc.id}` });
   }
 }

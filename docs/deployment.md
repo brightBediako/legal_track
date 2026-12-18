@@ -132,6 +132,16 @@ Schedule dumps before schema migrations or major releases.
 
 ---
 
+## Automatic reminders
+
+The API checks for due reminders every 30 minutes (court dates, appointments, stale cases, periodic client updates). Admins configure timing under **Settings → Automatic reminders** and can trigger a check with **Run reminders now**. Each reminder is recorded in `ReminderLog`, so it is never sent twice.
+
+- **Render free plan:** free web services sleep after ~15 minutes without traffic, and a sleeping API runs no scheduled jobs. For reliable reminders use an always-on instance (paid plan), or an external scheduler that wakes the API.
+- **Several API instances:** reminders are deduplicated, but set `REMINDERS_CRON_DISABLED=true` on all but one instance to avoid redundant work.
+- **Messaging providers:** until email / SMS / WhatsApp providers are configured (`MESSAGING_*_PROVIDER`), external messages are only logged (Settings → Message delivery log). Set `APP_PUBLIC_URL` so messages link to the app.
+
+---
+
 ## CI
 
 `.github/workflows/ci.yml` runs on pushes to `main`/`develop` and on pull requests: backend build + unit + e2e tests (against a throwaway Postgres) and the app lint (`--max-warnings 0`) + type-check + `next build`. Keep it green before deploying.

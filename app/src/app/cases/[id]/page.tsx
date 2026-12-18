@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { HearingReports } from '../../../components/cases/HearingReports';
 import { AppShell } from '../../../components/layout/AppShell';
 import { documentCategoryLabel } from '../../../lib/document-categories';
 import { apiDelete, apiGet, apiPatch, apiPost } from '../../../lib/api';
@@ -212,14 +213,27 @@ export default function CaseDetailPage() {
   }
 
   const timeline = item?.timelineEvents ?? [];
+  // Admins, or the assigned lawyer (lawyers only ever load their own cases).
+  const canWriteReports = isAdmin || (isLawyer && !!item && item.assigneeId === user?.id);
+
+  /** Publishing a hearing report can move the court date and adds timeline events. */
+  async function reloadAfterReport() {
+    try {
+      const data = await apiGet<CaseDetail>(`/cases/${id}`);
+      setItem(data);
+      setCourtDate(toDateInputValue(data.courtDate));
+    } catch {
+      // The report itself was published; a stale court date here is harmless.
+    }
+  }
 
   return (
     <AppShell
       title={item?.title ?? 'Case'}
       subtitle={
         canEdit
-          ? 'Assignment, timeline, notes, and documents'
-          : 'Case details, timeline, and documents'
+          ? 'Assignment, timeline, notes, hearing reports, and documents'
+          : 'Case details, hearing reports, and documents'
       }
       actions={
         <div className="flex items-center gap-2">
@@ -373,10 +387,12 @@ export default function CaseDetailPage() {
                   <dt className="text-slate-500">Description</dt>
                   <dd className="whitespace-pre-wrap text-slate-900">{item.description || '—'}</dd>
                 </div>
-                <div>
-                  <dt className="text-slate-500">Notes</dt>
-                  <dd className="whitespace-pre-wrap text-slate-900">{item.notes || '—'}</dd>
-                </div>
+                {!isClient ? (
+                  <div>
+                    <dt className="text-slate-500">Notes</dt>
+                    <dd className="whitespace-pre-wrap text-slate-900">{item.notes || '—'}</dd>
+                  </div>
+                ) : null}
               </dl>
             </div>
           )}
@@ -409,49 +425,51 @@ export default function CaseDetailPage() {
               </div>
             ) : null}
 
-            <div className="app-panel">
-              <h2 className="mb-3 app-section-title">Timeline</h2>
-              {timeline.length === 0 ? (
-                <p className="text-sm text-slate-500">No timeline events yet.</p>
-              ) : (
-                <ul className="space-y-3 text-sm">
-                  {timeline.map((ev) => (
-                    <li key={ev.id} className="border-t border-slate-100 pt-3 first:border-t-0 first:pt-0">
-                      <p className="font-medium text-slate-900">{ev.title}</p>
-                      {ev.body ? <p className="mt-1 text-slate-700 whitespace-pre-wrap">{ev.body}</p> : null}
-                      <p className="mt-1 app-help">
-                        {ev.type} · {new Date(ev.createdAt).toLocaleString()}
-                        {ev.createdBy ? ` · ${ev.createdBy.email}` : ''}
-                      </p>
-                    </li>
-                  ))}
-                </ul>
-              )}
+            {!isClient ? (
+              <div className="app-panel">
+                <h2 className="mb-3 app-section-title">Timeline</h2>
+                {timeline.length === 0 ? (
+                  <p className="text-sm text-slate-500">No timeline events yet.</p>
+                ) : (
+                  <ul className="space-y-3 text-sm">
+                    {timeline.map((ev) => (
+                      <li key={ev.id} className="border-t border-slate-100 pt-3 first:border-t-0 first:pt-0">
+                        <p className="font-medium text-slate-900">{ev.title}</p>
+                        {ev.body ? <p className="mt-1 text-slate-700 whitespace-pre-wrap">{ev.body}</p> : null}
+                        <p className="mt-1 app-help">
+                          {ev.type} · {new Date(ev.createdAt).toLocaleString()}
+                          {ev.createdBy ? ` · ${ev.createdBy.email}` : ''}
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                )}
 
-              {canEdit ? (
-                <form onSubmit={onAddTimelineNote} className="mt-4 flex flex-col gap-3 border-t border-slate-100 pt-4">
-                  <label className="flex flex-col gap-2">
-                    <span className="app-label">Add timeline note</span>
-                    <input
-                      className="app-input"
-                      value={timelineTitle}
-                      onChange={(e) => setTimelineTitle(e.target.value)}
-                      placeholder="Short title"
-                      required
+                {canEdit ? (
+                  <form onSubmit={onAddTimelineNote} className="mt-4 flex flex-col gap-3 border-t border-slate-100 pt-4">
+                    <label className="flex flex-col gap-2">
+                      <span className="app-label">Add timeline note</span>
+                      <input
+                        className="app-input"
+                        value={timelineTitle}
+                        onChange={(e) => setTimelineTitle(e.target.value)}
+                        placeholder="Short title"
+                        required
+                      />
+                    </label>
+                    <textarea
+                      className="app-textarea"
+                      value={timelineBody}
+                      onChange={(e) => setTimelineBody(e.target.value)}
+                      placeholder="Optional details"
                     />
-                  </label>
-                  <textarea
-                    className="app-textarea"
-                    value={timelineBody}
-                    onChange={(e) => setTimelineBody(e.target.value)}
-                    placeholder="Optional details"
-                  />
-                  <button type="submit" disabled={addingNote} className="app-btn-muted h-10 px-4 self-start">
-                    {addingNote ? 'Adding…' : 'Add note'}
-                  </button>
-                </form>
-              ) : null}
-            </div>
+                    <button type="submit" disabled={addingNote} className="app-btn-muted h-10 px-4 self-start">
+                      {addingNote ? 'Adding…' : 'Add note'}
+                    </button>
+                  </form>
+                ) : null}
+              </div>
+            ) : null}
 
             <div className="app-panel">
               <div className="mb-3 flex items-center justify-between gap-2">
@@ -511,6 +529,15 @@ export default function CaseDetailPage() {
             </div>
           </div>
         </div>
+      ) : null}
+
+      {item ? (
+        <HearingReports
+          caseId={item.id}
+          canWrite={canWriteReports}
+          isClient={isClient}
+          onPublished={reloadAfterReport}
+        />
       ) : null}
     </AppShell>
   );

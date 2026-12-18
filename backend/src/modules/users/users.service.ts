@@ -186,6 +186,36 @@ export class UsersService {
     return user;
   }
 
+  async getPreferences(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { notifyEmail: true, notifySms: true, notifyWhatsapp: true, email: true, phone: true },
+    });
+    if (!user) throw new NotFoundException('user not found');
+    return user;
+  }
+
+  async updatePreferences(
+    userId: string,
+    input: { notifyEmail?: boolean; notifySms?: boolean; notifyWhatsapp?: boolean },
+  ) {
+    const data = {
+      ...(input.notifyEmail !== undefined ? { notifyEmail: input.notifyEmail } : {}),
+      ...(input.notifySms !== undefined ? { notifySms: input.notifySms } : {}),
+      ...(input.notifyWhatsapp !== undefined ? { notifyWhatsapp: input.notifyWhatsapp } : {}),
+    };
+    if (Object.keys(data).length === 0) {
+      throw new BadRequestException('no fields to update');
+    }
+    const updated = await this.prisma.user.update({
+      where: { id: userId },
+      data,
+      select: { notifyEmail: true, notifySms: true, notifyWhatsapp: true, email: true, phone: true },
+    });
+    await this.audit.logUpdate('User', userId, userId, { preferences: data });
+    return updated;
+  }
+
   async changeOwnPassword(
     userId: string,
     input: { currentPassword: string; newPassword: string },

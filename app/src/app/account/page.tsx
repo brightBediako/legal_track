@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { ReminderPreferences } from '../../components/account/ReminderPreferences';
 import { AppShell } from '../../components/layout/AppShell';
 import { apiPost } from '../../lib/api';
 import { useAuthStore } from '../../store/auth.store';
@@ -142,6 +143,8 @@ export default function AccountPage() {
           </button>
         </form>
       )}
+
+      {user && !mustChange ? <ReminderPreferences /> : null}
     </AppShell>
   );
 }

@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
+import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AppController } from './app.controller';
 import { MustChangePasswordInterceptor } from './common/interceptors/must-change-password.interceptor';
@@ -15,13 +16,17 @@ import { DocumentsModule } from './modules/documents/documents.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { AppointmentsModule } from './modules/appointments/appointments.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
+import { MessagingModule } from './messaging/messaging.module';
 import { SettingsModule } from './modules/settings/settings.module';
+import { RemindersModule } from './modules/reminders/reminders.module';
+import { HearingReportsModule } from './modules/hearing-reports/hearing-reports.module';
 
 const throttle = throttleEnv();
 
 @Module({
   controllers: [AppController],
   imports: [
+    ScheduleModule.forRoot(),
     ThrottlerModule.forRoot({
       skipIf: () => throttle.disabled,
       errorMessage: 'Too many requests. Please try again later.',
@@ -36,6 +41,7 @@ const throttle = throttleEnv();
     PrismaModule,
     BootstrapModule,
     AuditModule,
+    MessagingModule,
     NotificationsModule,
     AuthModule,
     UsersModule,
@@ -45,6 +51,8 @@ const throttle = throttleEnv();
     DashboardModule,
     AppointmentsModule,
     SettingsModule,
+    RemindersModule,
+    HearingReportsModule,
   ],
   providers: [
     {

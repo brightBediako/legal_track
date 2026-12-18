@@ -16,6 +16,7 @@ import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { CreateUserDto } from './dto/create-user.dto';
+import { UpdatePreferencesDto } from './dto/update-preferences.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { UsersService } from './users.service';
 
@@ -44,6 +45,24 @@ export class UsersController {
   ) {
     if (!user?.sub) throw new UnauthorizedException();
     return this.usersService.changeOwnPassword(user.sub, body);
+  }
+
+  /** The signed-in user's reminder channel preferences. */
+  @Get('me/preferences')
+  @Roles(Role.admin, Role.lawyer, Role.clerk, Role.client)
+  async getPreferences(@CurrentUser() user?: AuthUserPayload) {
+    if (!user?.sub) throw new UnauthorizedException();
+    return this.usersService.getPreferences(user.sub);
+  }
+
+  @Patch('me/preferences')
+  @Roles(Role.admin, Role.lawyer, Role.clerk, Role.client)
+  async updatePreferences(
+    @Body() body: UpdatePreferencesDto,
+    @CurrentUser() user?: AuthUserPayload,
+  ) {
+    if (!user?.sub) throw new UnauthorizedException();
+    return this.usersService.updatePreferences(user.sub, body);
   }
 
   @Get(':id')

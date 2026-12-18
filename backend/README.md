@@ -64,6 +64,9 @@ The repository root has matching aliases, for example `npm run dev:backend` and 
 | `PORT` | no | Defaults to `4000`. |
 | `THROTTLE_*` | no | Rate limits. Defaults: 120 requests per minute in general, 10 for login, 20 for uploads. `THROTTLE_DISABLED=true` turns rate limiting off. |
 | `CLOUDINARY_*`, `AWS_*` | no | Only needed if uploads use the Cloudinary or S3 provider. |
+| `MESSAGING_EMAIL_PROVIDER` / `MESSAGING_SMS_PROVIDER` / `MESSAGING_WHATSAPP_PROVIDER` | no | `log` (default: write the message to the server log and the delivery table) or `disabled`. Real providers will be added here. |
+| `APP_PUBLIC_URL` | no | Frontend URL used to build links in outbound messages. |
+| `REMINDERS_CRON_DISABLED` | no | `true` stops the 30-minute reminder job (the e2e tests set it). |
 
 ---
 
@@ -81,9 +84,11 @@ src/
     rbac-matrix.ts         role capabilities shown on the settings page
   database/                PrismaService (pg adapter)
   documents/               storage providers (local, Cloudinary, S3), allowed file types, categories
+  messaging/               outbound channels (email / SMS / WhatsApp adapters, delivery log)
   modules/<feature>/       controller + service + dto/ for each feature:
                            auth, users, clients, cases, documents, appointments,
-                           notifications, dashboard, audit, settings, bootstrap
+                           notifications, dashboard, audit, settings, bootstrap,
+                           reminders, hearing-reports
 prisma/
   schema.prisma            data model
   migrations/              SQL migrations; commit a migration with every schema change
@@ -114,7 +119,7 @@ All routes need a Bearer token except `GET /` and `/auth/*`. In the Roles column
 | Auth | `POST /auth/login`, `/auth/refresh`, `/auth/logout` | public |
 | Users | `GET/POST /users`, `GET/PATCH /users/:id` | admin |
 | | `GET /users/assignable` | admin, lawyer, clerk |
-| | `POST /users/me/password` | all |
+| | `POST /users/me/password`, `GET/PATCH /users/me/preferences` | all |
 | Clients | `GET/POST /clients`, `GET/PATCH /clients/:id` | admin, lawyer, clerk |
 | | `DELETE /clients/:id` (blocked while the client has cases) | admin |
 | Cases | `GET /cases`, `GET /cases/:id` | all |
@@ -124,14 +129,24 @@ All routes need a Bearer token except `GET /` and `/auth/*`. In the Roles column
 | | `POST /documents/upload` (multipart: `file`, `caseId`, `category`, `provider`, `replacesDocumentId`, `sharedWithClient`) | all |
 | | `GET /documents/:id/access` (signed URL), `GET /documents/:id/download` (local files) | all |
 | | `PATCH /documents/:id` (`category`, `sharedWithClient`) | admin, lawyer, clerk |
+| Hearing reports | `GET /cases/:caseId/hearing-reports`, `GET /hearing-reports/:id` (clients: published only, no internal notes) | all |
+| | `POST /cases/:caseId/hearing-reports`, `PATCH/DELETE /hearing-reports/:id`, `POST /hearing-reports/:id/publish` | admin, assigned lawyer |
 | Appointments | `GET /appointments`, `GET /appointments/:id` | all |
 | | `POST /appointments`, `PATCH /appointments/:id` | admin, lawyer, clerk |
 | Notifications | `GET /notifications`, `GET /notifications/unread-count`, `PATCH /notifications/:id/read`, `PATCH /notifications/read-all` | all (own only) |
 | Dashboard | `GET /dashboard/summary`, `GET /dashboard/search?q=` | all |
 | Audit | `GET /audit-logs` | admin |
 | Settings | `GET/PATCH /settings`, `GET /settings/rbac` | admin |
+| Reminders | `POST /reminders/run` | admin |
+| Messaging | `GET /messaging/channels`, `GET /messaging/deliveries` | admin |
 
 **Document sharing.** Staff uploads are private unless `sharedWithClient` is set to `true`, while a client's own uploads are always shared. A new version (`replacesDocumentId`) keeps its predecessor's setting. Changing the setting applies to every version of the document, and switching it on notifies the client.
+
+**Client view of a case.** Clients never see `Case.notes`, the timeline, draft hearing reports or a report's `internalNotes`.
+
+**Hearing reports.** A report starts as a draft that only staff can see. Publishing it (`publish: true` on create, or `POST /hearing-reports/:id/publish`) makes it visible to the client and notifies the client in-app and on their external channels. It also adds a timeline event and, if the report has a future `nextHearingDate` and the case is open or pending, moves the case's court date there, which re-arms the court date reminders. After publishing, only `internalNotes` can change, and the report can no longer be deleted.
+
+**Notifications and reminders.** `NotificationsService.notifyUser(..., { external: true })` writes the in-app notification and sends it on each channel the user has switched on (`notifyEmail`, default on; `notifySms` / `notifyWhatsapp`, default off). Every attempt is recorded in `MessageDelivery`. `ReminderService` runs every 30 minutes for open and pending cases and sends four kinds of reminder: court date (days before, from settings), appointment (hours before), stale case (to the lawyer, or admins if unassigned) and a weekly or monthly client update. A unique `ReminderLog` key makes sure each reminder is sent only once, even if the job runs again or two instances run together.
 
 ---
 

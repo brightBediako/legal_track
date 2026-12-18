@@ -146,11 +146,13 @@ export class CasesService {
     if (assigneeId) {
       where.assigneeId = assigneeId;
     }
+    const isClient = this.portal.isClientRole(actor?.role);
     if (q) {
       where.OR = [
         { title: { contains: q, mode: 'insensitive' } },
         { description: { contains: q, mode: 'insensitive' } },
-        { notes: { contains: q, mode: 'insensitive' } },
+        // Internal notes are staff-only: never let clients search them.
+        ...(isClient ? [] : [{ notes: { contains: q, mode: 'insensitive' as const } }]),
         { client: { name: { contains: q, mode: 'insensitive' } } },
         { assignee: { email: { contains: q, mode: 'insensitive' } } },
       ];
@@ -159,7 +161,7 @@ export class CasesService {
     const scoped = await this.portal.caseWhereForActor(actor);
     if (scoped) Object.assign(where, scoped);
 
-    return this.prisma.case.findMany({
+    const rows = await this.prisma.case.findMany({
       where,
       orderBy: { createdAt: 'desc' },
       include: {
@@ -171,6 +173,16 @@ export class CasesService {
         },
       },
     });
+    return isClient ? rows.map((row) => this.toClientView(row)) : rows;
+  }
+
+  /**
+   * Clients see case basics, court date, shared documents and published hearing
+   * reports. Internal notes and the staff timeline are removed.
+   */
+  private toClientView<T extends { notes?: string | null }>(item: T) {
+    const { notes: _notes, ...rest } = item;
+    return { ...rest, notes: null, timelineEvents: [] as never[] };
   }
 
   async getById(id: string, actor?: { userId?: string; role?: string }) {
@@ -203,7 +215,7 @@ export class CasesService {
     });
 
     if (!item) throw new NotFoundException('case not found');
-    return item;
+    return this.portal.isClientRole(actor?.role) ? this.toClientView(item) : item;
   }
 
   async update(

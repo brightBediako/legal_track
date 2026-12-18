@@ -29,6 +29,11 @@ model User {
   client   Client? @relation(fields: [clientId], references: [id])
   mustChangePassword Boolean @default(false)
 
+  /// Outbound reminder channels (in-app notifications are always on).
+  notifyEmail    Boolean @default(true)
+  notifySms      Boolean @default(false)
+  notifyWhatsapp Boolean @default(false)
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -37,6 +42,8 @@ model User {
   assignedCases       Case[] @relation("CaseAssignee")
   timelineEvents      CaseTimelineEvent[]
   refreshTokens       RefreshToken[]
+  messageDeliveries   MessageDelivery[]
+  hearingReports      HearingReport[]
 }
 
 model RefreshToken {
@@ -85,6 +92,7 @@ model Case {
   documents Document[]
   appointments Appointment[]
   timelineEvents CaseTimelineEvent[]
+  hearingReports HearingReport[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -169,6 +177,8 @@ model Notification {
   readAt   DateTime?
 
   createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
 }
 
 model AuditLog {
@@ -187,5 +197,77 @@ model SystemSettings {
   supportEmail String?
   supportPhone String?
   timezone     String  @default("Africa/Accra")
+
+  /// Automatic reminders (see ReminderService)
+  remindersEnabled         Boolean @default(true)
+  /// Days before a court date to remind (largest first is not required), e.g. [7, 1]
+  courtDateReminderDays    Int[]   @default([7, 1])
+  appointmentReminderHours Int     @default(24)
+  /// Nudge the assigned lawyer when an open case has no activity for this many days (0 = off)
+  staleCaseDays            Int     @default(14)
+  /// Periodic status update to clients: off | weekly | monthly
+  clientUpdateFrequency    String  @default("weekly")
   updatedAt    DateTime @updatedAt
+}
+
+/// One outbound message attempt on an external channel (email / sms / whatsapp).
+model MessageDelivery {
+  id         String  @id @default(uuid())
+  userId     String?
+  user       User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+  channel    String  // email | sms | whatsapp
+  provider   String  // e.g. "log" until real providers are configured
+  recipient  String  // email address or phone number
+  subject    String?
+  body       String
+  status     String  // sent | failed | skipped
+  error      String?
+  providerMessageId String?
+  /// What triggered it, e.g. "reminder:court_date:<caseId>:7d" or "hearing_report:<id>"
+  context    String?
+
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([channel, status])
+  @@index([createdAt])
+}
+
+/// One row per reminder sent, keyed so the scheduler never repeats it.
+model ReminderLog {
+  id        String   @id @default(uuid())
+  /// e.g. court_date:<caseId>:<courtDate>:1d:<userId>
+  key       String   @unique
+  kind      String   // court_date | appointment | stale_case | client_update
+  entityId  String
+  userId    String
+  createdAt DateTime @default(now())
+
+  @@index([kind, createdAt])
+}
+
+/// Report written after a hearing by the assigned lawyer (or an admin).
+/// Drafts are staff-only; once published the client is notified and can read it.
+model HearingReport {
+  id              String    @id @default(uuid())
+  caseId          String
+  case            Case      @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  hearingDate     DateTime
+  /// Client-facing: what happened at the hearing.
+  outcome         String
+  /// Client-facing: what happens next / what the client needs to do.
+  nextSteps       String?
+  nextHearingDate DateTime?
+  /// Staff-only; never returned to clients.
+  internalNotes   String?
+  status          String    @default("draft") // draft | published
+  publishedAt     DateTime?
+  authorId        String?
+  author          User?     @relation(fields: [authorId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([caseId, hearingDate])
+  @@index([status])
 }
