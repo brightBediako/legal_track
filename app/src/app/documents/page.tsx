@@ -1,10 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { AppShell } from '../../components/layout/AppShell';
 import { DOCUMENT_CATEGORIES, documentCategoryLabel } from '../../lib/document-categories';
-import { apiGet, apiGetBlob } from '../../lib/api';
+import { apiGet, apiGetBlob, apiPatch } from '../../lib/api';
 import { useAuthStore } from '../../store/auth.store';
 
 type DocumentItem = {
@@ -15,6 +15,8 @@ type DocumentItem = {
   category: string;
   version: number;
   isLatest: boolean;
+  rootDocumentId?: string | null;
+  sharedWithClient: boolean;
   createdAt: string;
   case?: { id: string; title: string } | null;
 };
@@ -28,8 +30,10 @@ type AccessResponse = {
   expiresInSeconds?: number;
 };
 
-export default function DocumentsPage() {
+function DocumentsPageContent() {
   const hydrate = useAuthStore((s) => s.hydrateFromStorage);
+  const user = useAuthStore((s) => s.user);
+  const isStaff = Boolean(user) && user?.role !== 'client';
   const searchParams = useSearchParams();
   const initialCaseId = searchParams.get('caseId') ?? '';
   const initialCategory = searchParams.get('category') ?? '';
@@ -42,6 +46,7 @@ export default function DocumentsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [openingId, setOpeningId] = useState<string | null>(null);
+  const [sharingId, setSharingId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -109,6 +114,33 @@ export default function DocumentsPage() {
       setActionError(e instanceof Error ? e.message : 'Failed to open document');
     } finally {
       setOpeningId(null);
+    }
+  }
+
+  async function toggleSharing(doc: DocumentItem) {
+    if (!doc.caseId) return;
+    const next = !doc.sharedWithClient;
+    if (
+      next &&
+      !window.confirm(`Share "${doc.filename}" (all versions) with the client on this case?`)
+    ) {
+      return;
+    }
+    setActionError(null);
+    setSharingId(doc.id);
+    try {
+      await apiPatch(`/documents/${doc.id}`, { sharedWithClient: next });
+      // Sharing applies to the whole version chain.
+      const rootId = doc.rootDocumentId ?? doc.id;
+      setDocuments((prev) =>
+        prev.map((d) =>
+          (d.rootDocumentId ?? d.id) === rootId ? { ...d, sharedWithClient: next } : d,
+        ),
+      );
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : 'Failed to update sharing');
+    } finally {
+      setSharingId(null);
     }
   }
 
@@ -191,6 +223,7 @@ export default function DocumentsPage() {
               <th>Category</th>
               <th>Version</th>
               <th>Case</th>
+              {isStaff ? <th>Client access</th> : null}
               <th>Date</th>
               <th>Actions</th>
             </tr>
@@ -198,7 +231,7 @@ export default function DocumentsPage() {
           <tbody>
             {!loading && documents.length === 0 ? (
               <tr>
-                <td className="text-slate-500" colSpan={6}>
+                <td className="text-slate-500" colSpan={isStaff ? 7 : 6}>
                   No documents yet.
                 </td>
               </tr>
@@ -222,6 +255,15 @@ export default function DocumentsPage() {
                       '—'
                     )}
                   </td>
+                  {isStaff ? (
+                    <td>
+                      <span
+                        className={`app-status ${doc.sharedWithClient ? 'app-status-shared' : 'app-status-private'}`}
+                      >
+                        {doc.sharedWithClient ? 'Shared' : 'Staff only'}
+                      </span>
+                    </td>
+                  ) : null}
                   <td>
                     {new Date(doc.createdAt).toLocaleString()}
                   </td>
@@ -243,6 +285,20 @@ export default function DocumentsPage() {
                       >
                         New version
                       </a>
+                      {isStaff && doc.caseId ? (
+                        <button
+                          type="button"
+                          className="app-btn-muted h-9 px-3"
+                          disabled={sharingId === doc.id}
+                          onClick={() => toggleSharing(doc)}
+                        >
+                          {sharingId === doc.id
+                            ? 'Saving…'
+                            : doc.sharedWithClient
+                              ? 'Unshare'
+                              : 'Share with client'}
+                        </button>
+                      ) : null}
                     </div>
                   </td>
                 </tr>
@@ -252,5 +308,14 @@ export default function DocumentsPage() {
         </table>
       </div>
     </AppShell>
+  );
+}
+
+// useSearchParams() needs a Suspense boundary for `next build` (static prerender).
+export default function DocumentsPage() {
+  return (
+    <Suspense fallback={<p className="p-6 text-sm text-slate-500">Loading…</p>}>
+      <DocumentsPageContent />
+    </Suspense>
   );
 }

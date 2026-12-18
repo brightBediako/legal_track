@@ -10,7 +10,7 @@ Deploy **backend** (NestJS + Prisma + PostgreSQL) and **app** (Next.js) for eval
 2. Strong secrets ready:
    - `JWT_SECRET` (long random string)
    - `ADMIN_EMAIL` / `ADMIN_PASSWORD` (admin portal login; password ≥ 8 chars)
-3. Object storage keys if you enable Cloudinary/S3 (optional; local provider works for demos)
+3. Object storage keys for Cloudinary or S3. The `local` provider writes to the service's disk, which Render wipes on every deploy/restart — use it for demos only; real documents need Cloudinary or S3.
 
 ---
 
@@ -21,6 +21,7 @@ Deploy **backend** (NestJS + Prisma + PostgreSQL) and **app** (Next.js) for eval
 | Variable | Required | Notes |
 |----------|----------|--------|
 | `NODE_ENV` | yes | `production` |
+| `NODE_VERSION` | yes | `22` (Prisma 7 needs Node ≥ 20.19; set on both services) |
 | `DATABASE_URL` | yes | Render Postgres connection string |
 | `JWT_SECRET` | yes | Must not be the placeholder `change-me-in-production` |
 | `ADMIN_EMAIL` | yes | Bootstrap admin created on boot if missing |
@@ -44,7 +45,7 @@ That command removes legacy demo accounts (`*@legaltrack.local`, Portal Demo Cli
 
 | Variable | Required | Notes |
 |----------|----------|--------|
-| `NEXT_PUBLIC_API_BASE_URL` | yes | Public API URL, no trailing slash |
+| `NEXT_PUBLIC_API_BASE_URL` | yes | Public API URL, no trailing slash. Inlined at **build** time: change it → redeploy the app. |
 
 Copy from `app/.env.example`.
 
@@ -72,7 +73,8 @@ Create a Render PostgreSQL instance. Copy the **Internal** (or External) `DATABA
 
 - **Root directory:** repository root (npm workspaces)
 - **Build:**  
-  `npm install && npm run db:generate --workspace=@legal-track/backend && npm run build --workspace=@legal-track/backend`
+  `npm ci --include=dev && npm run db:generate --workspace=@legal-track/backend && npm run build --workspace=@legal-track/backend`  
+  (`--include=dev` is required: with `NODE_ENV=production` npm otherwise skips `typescript`.)
 - **Start:**  
   `npm run db:migrate --workspace=@legal-track/backend && npm run start --workspace=@legal-track/backend`
 - Set env vars from the table above.
@@ -80,7 +82,7 @@ Create a Render PostgreSQL instance. Copy the **Internal** (or External) `DATABA
 
 ### 3. Frontend web service
 
-- **Build:** `npm install && npm run build --workspace=app`
+- **Build:** `npm ci --include=dev && npm run build --workspace=app`
 - **Start:** `npm run start --workspace=app`
 - Set `NEXT_PUBLIC_API_BASE_URL` to the API public URL.
 - Set API `CORS_ORIGINS` to the frontend public URL and redeploy the API.
@@ -130,12 +132,19 @@ Schedule dumps before schema migrations or major releases.
 
 ---
 
+## CI
+
+`.github/workflows/ci.yml` runs on pushes to `main`/`develop` and on pull requests: backend build + unit + e2e tests (against a throwaway Postgres) and the app type-check + `next build`. Keep it green before deploying.
+
+---
+
 ## Post-deploy checklist
 
 - [ ] API `/` responds
 - [ ] Login with `ADMIN_EMAIL` works
 - [ ] Create a clerk/lawyer user from `/users/new`
 - [ ] Register a client (portal email + phone temp password)
+- [ ] Upload a document to the client's case with **Share with client** on; confirm the client sees it and staff-only documents stay hidden
 - [ ] CORS allows the frontend origin (no browser CORS errors)
 - [ ] `JWT_SECRET` is unique and not the example placeholder
 - [ ] `ADMIN_FORCE_RESET` is `false` after any intentional reset

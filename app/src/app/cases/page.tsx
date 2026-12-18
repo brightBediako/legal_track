@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { AppShell } from '../../components/layout/AppShell';
 import { apiGet } from '../../lib/api';
@@ -20,7 +20,7 @@ type CaseItem = {
 
 type AssigneeOption = { id: string; name?: string | null; email: string; role: string };
 
-export default function CasesPage() {
+function CasesPageContent() {
   const hydrate = useAuthStore((s) => s.hydrateFromStorage);
   const user = useAuthStore((s) => s.user);
   const isClient = user?.role === 'client';
@@ -209,5 +209,14 @@ export default function CasesPage() {
         </table>
       </div>
     </AppShell>
+  );
+}
+
+// useSearchParams() needs a Suspense boundary for `next build` (static prerender).
+export default function CasesPage() {
+  return (
+    <Suspense fallback={<p className="p-6 text-sm text-slate-500">Loading…</p>}>
+      <CasesPageContent />
+    </Suspense>
   );
 }
